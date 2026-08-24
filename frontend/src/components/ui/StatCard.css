@@ -1,0 +1,72 @@
+.stat-card {
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  overflow: hidden;
+  transition: transform var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.stat-card__gauge {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+}
+
+.stat-card--blue    .stat-card__gauge { background: linear-gradient(90deg, var(--blue), var(--ice)); }
+.stat-card--warning .stat-card__gauge { background: linear-gradient(90deg, var(--warning), #F2A65A); }
+.stat-card--purple  .stat-card__gauge { background: linear-gradient(90deg, #5E35B1, #9575CD); }
+.stat-card--success .stat-card__gauge { background: linear-gradient(90deg, var(--success), #6FCF97); }
+
+.stat-card__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.stat-card__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-light);
+  margin-bottom: 8px;
+}
+
+.stat-card__value {
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--navy);
+  line-height: 1;
+}
+
+.stat-card__hint {
+  font-size: 12.5px;
+  color: var(--text-faint);
+  margin-top: 6px;
+}
+
+.stat-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.stat-card--blue    .stat-card__icon { background: var(--info-bg); color: var(--blue); }
+.stat-card--warning .stat-card__icon { background: var(--warning-bg); color: var(--warning); }
+.stat-card--purple  .stat-card__icon { background: #F1EDFB; color: #5E35B1; }
+.stat-card--success .stat-card__icon { background: var(--success-bg); color: var(--success); }

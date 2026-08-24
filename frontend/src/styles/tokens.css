@@ -1,0 +1,80 @@
+/**
+ * SPIMS design tokens.
+ *
+ * Direction: a cold-chain operations console, not a generic SaaS dashboard.
+ * The palette keeps the navy/blue identity from the project's academic
+ * documentation (Chapter 3 colour palette table) but sharpens it with an
+ * ice-cyan "live/active" accent and a warehouse-scale monospace for
+ * quantities, IDs, and timestamps — the numbers a cold-storage operator
+ * actually reads off a screen all day.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  /* ---- Brand palette ---- */
+  --navy:        #0F1B4C;
+  --navy-soft:   #1A237E;
+  --blue:        #1565C0;
+  --sky:         #42A5F5;
+  --ice:         #3FD0E0;   /* signature accent — cold-chain / live status */
+  --silver:      #90A4AE;
+
+  /* ---- Surfaces ---- */
+  --bg:          #EEF2FA;
+  --bg-shell:    #E7ECF6;
+  --surface:     #FFFFFF;
+  --surface-alt: #F6F8FD;
+  --border:      #DCE3F0;
+  --border-soft: #E9EEF8;
+
+  /* ---- Text ---- */
+  --text:        #12172E;
+  --text-light:  #5B6B8C;
+  --text-faint:  #94A3B8;
+  --text-on-dark: #E6ECFB;
+  --text-on-dark-muted: #93A2C9;
+
+  /* ---- Status ---- */
+  --success:     #1E8E5A;
+  --success-bg:  #E4F6EC;
+  --warning:     #C2620A;
+  --warning-bg:  #FDF0E1;
+  --danger:      #C62828;
+  --danger-bg:   #FCEBEA;
+  --info:        #1565C0;
+  --info-bg:     #E8F1FC;
+
+  /* ---- Elevation ---- */
+  --shadow-sm:   0 1px 2px rgba(15, 27, 76, 0.06);
+  --shadow-md:   0 6px 20px rgba(15, 27, 76, 0.08);
+  --shadow-lg:   0 24px 64px rgba(15, 27, 76, 0.22);
+  --shadow-navy: 0 10px 30px rgba(15, 27, 76, 0.35);
+
+  /* ---- Shape ---- */
+  --radius-sm:   6px;
+  --radius:      10px;
+  --radius-lg:   16px;
+  --radius-pill: 999px;
+
+  /* ---- Spacing scale ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Type ---- */
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body:    'Barlow', sans-serif;
+  --font-mono:    'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration: 200ms;
+}

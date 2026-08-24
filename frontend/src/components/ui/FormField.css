@@ -1,0 +1,9 @@
+.form-field {
+  margin-bottom: var(--space-5);
+}
+
+.form-field__hint {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin-top: 5px;
+}

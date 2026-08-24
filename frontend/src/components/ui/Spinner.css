@@ -1,0 +1,26 @@
+.spinner-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-6);
+  color: var(--text-light);
+  font-size: 13.5px;
+}
+
+.spinner-wrap--full {
+  min-height: 60vh;
+  justify-content: center;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--blue);
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

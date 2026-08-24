@@ -1,0 +1,20 @@
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-8);
+}
+
+.page-header__subtitle {
+  color: var(--text-light);
+  font-size: 14.5px;
+  margin-top: 4px;
+}
+
+.page-header__action {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}

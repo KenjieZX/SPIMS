@@ -1,0 +1,102 @@
+.login {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 460px) 1fr;
+}
+
+.login__panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-10) var(--space-10);
+  background: var(--surface);
+}
+
+.login__brand { margin-bottom: var(--space-8); }
+
+.login__logo {
+  width: 176px;
+  object-fit: contain;
+}
+
+.login__subtitle {
+  font-size: 12.5px;
+  color: var(--text-light);
+  margin-top: 6px;
+}
+
+.login__heading { font-size: 28px; }
+
+.login__lede {
+  color: var(--text-light);
+  font-size: 14px;
+  margin: 6px 0 var(--space-6);
+}
+
+.login__track-link {
+  background: transparent;
+  color: var(--text-light);
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: var(--space-5);
+  padding: 0;
+  text-align: left;
+}
+
+.login__track-link:hover { color: var(--blue); }
+
+.login__aside {
+  position: relative;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(63, 208, 224, 0.16), transparent 45%),
+    linear-gradient(160deg, var(--navy) 0%, #0B1638 65%, #060B1F 100%);
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-12);
+  overflow: hidden;
+}
+
+.login__aside::before {
+  /* Signature: a faint grid texture evoking a cold-storage rack layout. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 30% 70%, black, transparent 70%);
+}
+
+.login__aside-content {
+  position: relative;
+  max-width: 480px;
+}
+
+.login__aside-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ice);
+  margin-bottom: var(--space-4);
+}
+
+.login__aside-heading {
+  color: white;
+  font-size: 36px;
+  line-height: 1.15;
+  margin-bottom: var(--space-4);
+}
+
+.login__aside-text {
+  color: var(--text-on-dark-muted);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .login { grid-template-columns: 1fr; }
+  .login__aside { display: none; }
+  .login__panel { padding: var(--space-8) var(--space-6); }
+}
