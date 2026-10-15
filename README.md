@@ -29,11 +29,13 @@ storage trays — replacing manual tray counts with AI-assisted detection.
   logged reason (e.g. AI count correction, physical recount)
 - **Order management** — view, update, and publicly track order status
   through a Packaging → Ready for Collection → Sent pipeline
-- **AI-assisted stock counting** *(in progress)* — YOLOv8 + OpenCV object
-  detection to count frozen product units in cold storage trays
+- **QR payment** — QRIS codes generated per order with the exact amount; buyers tap "I've paid", staff verify against their bank/e-wallet
+- **Buyer portal** — buyers sign in to see their own orders, live status, and pay
+- **AI Stock-In and Stock Opname** — photograph a delivery or a freezer shelf, a
+  YOLOv8 service counts the pieces and draws boxes on the photo, and staff
+  review and confirm the figure before stock changes. Every change is logged
 - **WhatsApp-based ordering** *(in progress)* — order intake via the
   WhatsApp Business API
-- **QR-based payment** *(in progress)*
 
 ## Tech stack
 
@@ -45,7 +47,8 @@ role-based middleware
 
 **Database** — MongoDB Atlas
 
-**AI module** — Python, YOLOv8, OpenCV *(separate service, in progress)*
+**AI module** — Python, FastAPI, YOLOv8 (Ultralytics), OpenCV — a separate
+service in `ai-service/` that the backend calls
 
 ## Project structure
 
@@ -63,11 +66,18 @@ SPIMS/
 │       ├── services/       Axios API client
 │       └── styles/         Design tokens and shared patterns
 │
+├── ai-service/             Python YOLOv8 counting service (FastAPI)
+│   ├── app/                Detector, annotation, API
+│   ├── training/           Dataset config, train + count-accuracy scripts
+│   └── tests/
+│
 ├── backend/                Express REST API
 │   ├── config/             Database connection
 │   ├── controllers/        Route handlers
-│   ├── middleware/         Auth (JWT) and role-authorization guards
-│   ├── models/             Mongoose schemas (User, Product, Order)
+│   ├── middleware/         Auth (JWT), role guards, image upload
+│   ├── services/           Order, payment and AI-service logic
+│   ├── utils/              QRIS builder, helpers
+│   ├── models/             Mongoose schemas (User, Product, Order, Payment, StockLog)
 │   ├── routes/             Express routers
 │   ├── seed.js             Seed script — users
 │   └── seedProducts.js     Seed script — products
@@ -82,7 +92,7 @@ Work is split across three iterations between the two team members.
 | Iteration | Kenjie | Davian | Goal |
 |---|---|---|---|
 | **1 — The Core** ✅ | Login · Manage Users · View Inventory Dashboard · Update Order Status · Track Order Status | Logout · Register Buyer · View Stock List · Update Stock Manually · View Order List | Stability: RBAC and basic CRUD for stock and orders |
-| **2 — Integrations** | Stock-In (AI Counting) · Stock Opname (AI) · Place Order via WhatsApp | Generate QR Payment · Verify Payment · View My Orders (Buyer Portal) | Connectivity: YOLO model and WhatsApp Business API |
+| **2 — Integrations** 🚧 | Stock-In (AI Counting) · Stock Opname (AI) · Place Order via WhatsApp | Generate QR Payment · Verify Payment · View My Orders (Buyer Portal) | Connectivity: YOLO model and WhatsApp Business API |
 | **3 — The Audit** | View Order History | View Stock History | Accountability: transaction logs and auditability |
 
 ## Getting started
@@ -123,6 +133,8 @@ cp frontend/.env.example frontend/.env
 | `MONGO_URI` | MongoDB Atlas connection string |
 | `JWT_SECRET` | Long, random string used to sign JWTs |
 | `JWT_EXPIRES_IN` | Token expiry, e.g. `7d` |
+| `AI_SERVICE_URL` | URL of the AI counting service, e.g. `http://localhost:8000` |
+| `QRIS_STATIC` | *(optional)* The merchant's static QRIS string. With it, real dynamic QRIS codes are issued; without it, a non-payable demo QR is shown |
 
 `frontend/.env` requires:
 
@@ -139,20 +151,33 @@ npm run seed:products  # products
 npm run seed:orders    # demo buyer + sample orders (run after products)
 ```
 
+Demo logins after seeding: `admin@spims.com / admin123`, `staff@spims.com / staff123`,
+`buyer@spims.com / buyer123`. Set product prices in **Stock List** (admin) before
+generating payment QRs.
+
 ### 4. Run the app
 
 ```bash
 # Terminal 1 — backend
-cd backend
-npm run dev
+cd backend && npm run dev
 
 # Terminal 2 — frontend
-cd frontend
-npm run dev
+cd frontend && npm run dev
+
+# Terminal 3 — AI counting service (only needed for AI Stock-In / Opname)
+cd ai-service
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --port 8000
 ```
 
-The frontend runs at `http://localhost:5173` by default; the backend at
-`http://localhost:5000`.
+The frontend runs at `http://localhost:5173`, the backend at
+`http://localhost:5000`, the AI service at `http://localhost:8000`.
+
+The AI service starts in **demo mode** until you place trained weights at
+`ai-service/models/best.pt` — counts are then placeholders and are flagged as
+such everywhere. See [`ai-service/README.md`](ai-service/README.md) for how to
+collect data, train, and measure counting accuracy.
 
 ## API overview
 
@@ -171,6 +196,15 @@ All protected routes require `Authorization: Bearer <token>`.
 | GET | `/api/products` | Admin, Staff | Stock list |
 | PUT | `/api/products/:id/stock` | Admin, Staff | Update stock manually (logged to `StockLog`) |
 | GET | `/api/orders` | Admin, Staff | Order list |
+| GET | `/api/orders/mine` | Buyer | View My Orders |
+| PUT | `/api/products/:id/details` | Admin | Set price (IDR) and average weight per piece |
+| POST | `/api/stock-ai/count` | Admin, Staff | AI count from photos (nothing saved) |
+| POST | `/api/stock-ai/confirm` | Admin, Staff | Apply an AI Stock-In / Stock Opname |
+| POST | `/api/payments/order/:orderId/qr` | Admin, Staff | Generate QR Payment |
+| GET | `/api/payments/mine/:orderId` | Buyer | Generate QR Payment (own order) |
+| POST | `/api/payments/mine/:orderId/submit` | Buyer | Mark "I've paid" |
+| GET | `/api/payments` | Admin, Staff | Payment queue |
+| PATCH | `/api/payments/:id/verify` | Admin, Staff | Verify Payment (approve / reject) |
 | PUT | `/api/orders/:id/status` | Admin, Staff | Update order status |
 | GET | `/api/orders/track/:orderId` | Public | Track order status |
 | GET | `/api/health` | Public | Health check |
@@ -189,9 +223,10 @@ console rather than a generic dashboard. Design tokens live in
 ## Roadmap
 
 - [x] Iteration 1 — core RBAC, stock and order management
-- [ ] YOLOv8 tray-counting module integration
-- [ ] WhatsApp Business API ordering flow
-- [ ] QR code payment integration
+- [x] Iteration 2 — QR payment, payment verification, buyer portal
+- [ ] Iteration 2 — WhatsApp Business API ordering
+- [x] Iteration 2 — AI Stock-In and Stock Opname pipeline (service, API, UI)
+- [ ] Iteration 2 — train and evaluate the YOLOv8 model on real freezer photos
 - [ ] TypeScript migration — planned as a dedicated pass once Iteration 1
       is stable, ahead of Iteration 2
 - [ ] Iteration 2 scope (Final Year Project 2)
