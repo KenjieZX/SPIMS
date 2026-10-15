@@ -1,6 +1,6 @@
 import Order from '../models/Order.js';
 
-// UC12 — View order list
+// View order list
 export const getOrders = async (req, res) => {
   try {
     const orders = await Order.find()
@@ -13,10 +13,13 @@ export const getOrders = async (req, res) => {
   }
 };
 
-// UC13 — Update order status
+// Update order status
 export const updateOrderStatus = async (req, res) => {
   const { orderStatus } = req.body;
   try {
+    if (!Order.schema.path('orderStatus').enumValues.includes(orderStatus)) {
+      return res.status(400).json({ message: 'Invalid order status' });
+    }
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
 
@@ -30,7 +33,8 @@ export const updateOrderStatus = async (req, res) => {
   }
 };
 
-// UC17 — Track order status (public — buyer uses order ID)
+// Track order status (public — buyer uses the order ID).
+// Exposes only what a buyer needs; internal staff IDs are never returned.
 export const trackOrder = async (req, res) => {
   try {
     const order = await Order.findById(req.params.orderId)
@@ -40,12 +44,12 @@ export const trackOrder = async (req, res) => {
 
     res.json({
       orderId:       order._id,
-      buyerName:     order.buyer.name,
-      product:       order.product.name,
+      buyerName:     order.buyer?.name ?? 'Unknown buyer',
+      product:       order.product?.name ?? 'Unknown product',
       quantity:      order.quantity,
       orderStatus:   order.orderStatus,
       paymentStatus: order.paymentStatus,
-      statusHistory: order.statusHistory,
+      statusHistory: order.statusHistory.map(({ status, changedAt }) => ({ status, changedAt })),
       createdAt:     order.createdAt,
     });
   } catch (err) {

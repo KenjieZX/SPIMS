@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import UserManagement from './pages/UserManagement';
 import RegisterBuyer from './pages/RegisterBuyer';
+import UserForm from './pages/UserForm';
 import StockList from './pages/StockList';
 import UpdateStock from './pages/UpdateStock';
 import OrderList from './pages/OrderList';
@@ -27,12 +28,14 @@ export default function App() {
       {/* Public */}
       <Route path="/login" element={<Login />} />
       <Route path="/track" element={<OrderTracking />} />
-      <Route path="/track/:id" element={<OrderTracking />} /> {/* UC17 — public */}
+      <Route path="/track/:id" element={<OrderTracking />} /> {/* public share link */}
 
       {/* Protected */}
       <Route path="/dashboard" element={<ProtectedRoute roles={['admin', 'staff']}><Dashboard /></ProtectedRoute>} />
       <Route path="/users" element={<ProtectedRoute roles={['admin']}><UserManagement /></ProtectedRoute>} />
       <Route path="/users/register" element={<ProtectedRoute roles={['admin']}><RegisterBuyer /></ProtectedRoute>} />
+      <Route path="/users/staff/new" element={<ProtectedRoute roles={['admin']}><UserForm /></ProtectedRoute>} />
+      <Route path="/users/:id/edit" element={<ProtectedRoute roles={['admin']}><UserForm /></ProtectedRoute>} />
       <Route path="/stock" element={<ProtectedRoute roles={['admin', 'staff']}><StockList /></ProtectedRoute>} />
       <Route path="/stock/update" element={<ProtectedRoute roles={['admin', 'staff']}><UpdateStock /></ProtectedRoute>} />
       <Route path="/orders" element={<ProtectedRoute roles={['admin', 'staff']}><OrderList /></ProtectedRoute>} />

@@ -16,7 +16,7 @@ storage trays — replacing manual tray counts with AI-assisted detection.
 |---|---|
 | **Course** | BIT304 — Final Year Project |
 | **Institution** | HELP University (February 2026 intake) |
-| **Team** | Kenjie Fi, Davian Elvigo |
+| **Team** | Kenjie Felix Ivander, Davian Elvigo |
 | **Supervisor** | Mr. Yudi Agusta, Ph.D. |
 
 ## Features
@@ -75,20 +75,15 @@ SPIMS/
 └── README.md
 ```
 
-## Use cases (Iteration 1)
+## Use cases
 
-| Use case | Description | Owner |
-|---|---|---|
-| UC1  | Login                     | Kenjie |
-| UC2  | Logout                    | Davian |
-| UC3  | Register Buyer            | Davian |
-| UC4  | Manage Users              | Kenjie |
-| UC5  | View Inventory Dashboard  | Kenjie |
-| UC6  | View Stock List           | Davian |
-| UC9  | Update Stock Manually     | Davian |
-| UC12 | View Order List           | Davian |
-| UC13 | Update Order Status       | Kenjie |
-| UC17 | Track Order Status        | Kenjie |
+Work is split across three iterations between the two team members.
+
+| Iteration | Kenjie | Davian | Goal |
+|---|---|---|---|
+| **1 — The Core** ✅ | Login · Manage Users · View Inventory Dashboard · Update Order Status · Track Order Status | Logout · Register Buyer · View Stock List · Update Stock Manually · View Order List | Stability: RBAC and basic CRUD for stock and orders |
+| **2 — Integrations** | Stock-In (AI Counting) · Stock Opname (AI) · Place Order via WhatsApp | Generate QR Payment · Verify Payment · View My Orders (Buyer Portal) | Connectivity: YOLO model and WhatsApp Business API |
+| **3 — The Audit** | View Order History | View Stock History | Accountability: transaction logs and auditability |
 
 ## Getting started
 
@@ -139,8 +134,9 @@ cp frontend/.env.example frontend/.env
 
 ```bash
 cd backend
-npm run seed           # seed users
-npm run seed:products  # seed products
+npm run seed           # admin + staff users
+npm run seed:products  # products
+npm run seed:orders    # demo buyer + sample orders (run after products)
 ```
 
 ### 4. Run the app
@@ -162,22 +158,24 @@ The frontend runs at `http://localhost:5173` by default; the backend at
 
 All protected routes require `Authorization: Bearer <token>`.
 
-| Method | Route | Access | Use case |
+| Method | Route | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/login` | Public | UC1 |
-| POST | `/api/auth/logout` | Authenticated | UC2 |
-| POST | `/api/users/register-buyer` | Admin | UC3 |
-| GET | `/api/users` | Admin | UC4 |
-| POST | `/api/users/staff` | Admin | UC4 |
-| PUT | `/api/users/:id` | Admin | UC4 |
-| PATCH | `/api/users/:id/deactivate` | Admin | UC4 |
-| GET | `/api/products/dashboard` | Admin, Staff | UC5 |
-| GET | `/api/products` | Admin, Staff | UC6 |
-| PUT | `/api/products/:id/stock` | Admin, Staff | UC9 |
-| GET | `/api/orders` | Admin, Staff | UC12 |
-| PUT | `/api/orders/:id/status` | Admin, Staff | UC13 |
-| GET | `/api/orders/track/:orderId` | Public | UC17 |
+| POST | `/api/auth/login` | Public | Login |
+| POST | `/api/auth/logout` | Authenticated | Logout |
+| POST | `/api/users/register-buyer` | Admin | Register Buyer |
+| GET | `/api/users` | Admin | Manage Users — list |
+| POST | `/api/users/staff` | Admin | Manage Users — add staff |
+| PUT | `/api/users/:id` | Admin | Manage Users — edit |
+| PATCH | `/api/users/:id/deactivate` | Admin | Manage Users — deactivate |
+| GET | `/api/products/dashboard` | Admin, Staff | Inventory dashboard |
+| GET | `/api/products` | Admin, Staff | Stock list |
+| PUT | `/api/products/:id/stock` | Admin, Staff | Update stock manually (logged to `StockLog`) |
+| GET | `/api/orders` | Admin, Staff | Order list |
+| PUT | `/api/orders/:id/status` | Admin, Staff | Update order status |
+| GET | `/api/orders/track/:orderId` | Public | Track order status |
 | GET | `/api/health` | Public | Health check |
+
+Orders can be opened directly by link: `/track/<orderId>` on the frontend.
 
 ## Design system
 
@@ -190,7 +188,7 @@ console rather than a generic dashboard. Design tokens live in
 
 ## Roadmap
 
-- [ ] Complete UI/UX component rollout across all pages *(in progress)*
+- [x] Iteration 1 — core RBAC, stock and order management
 - [ ] YOLOv8 tray-counting module integration
 - [ ] WhatsApp Business API ordering flow
 - [ ] QR code payment integration

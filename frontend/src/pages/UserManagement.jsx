@@ -7,7 +7,7 @@ import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdPersonAddAlt, MdOutlineGroup } from 'react-icons/md';
+import { MdPersonAddAlt, MdOutlineGroup, MdOutlineBadge } from 'react-icons/md';
 
 export default function UserManagement() {
   const [users, setUsers] = useState([]);
@@ -22,8 +22,12 @@ export default function UserManagement() {
 
   const deactivate = async (id) => {
     if (!confirm('Deactivate this user? They will no longer be able to sign in.')) return;
-    await api.patch(`/users/${id}/deactivate`);
-    fetchUsers();
+    try {
+      await api.patch(`/users/${id}/deactivate`);
+      fetchUsers();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not deactivate user');
+    }
   };
 
   if (loading) return <Spinner fullPage label="Loading users…" />;
@@ -34,9 +38,14 @@ export default function UserManagement() {
         title="User Management"
         subtitle="Manage system user accounts"
         action={
-          <Button icon={<MdPersonAddAlt />} onClick={() => navigate('/users/register')}>
-            Register Buyer
-          </Button>
+          <>
+            <Button variant="secondary" icon={<MdOutlineBadge />} onClick={() => navigate('/users/staff/new')}>
+              Add Staff
+            </Button>
+            <Button icon={<MdPersonAddAlt />} onClick={() => navigate('/users/register')}>
+              Register Buyer
+            </Button>
+          </>
         }
       />
 
@@ -68,11 +77,16 @@ export default function UserManagement() {
                   <td>{u.phone || '—'}</td>
                   <td><Badge label={u.isActive ? 'Active' : 'Inactive'} /></td>
                   <td>
-                    {u.isActive && (
-                      <Button variant="danger" size="sm" onClick={() => deactivate(u._id)}>
-                        Deactivate
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Button variant="secondary" size="sm" onClick={() => navigate(`/users/${u._id}/edit`)}>
+                        Edit
                       </Button>
-                    )}
+                      {u.isActive && (
+                        <Button variant="danger" size="sm" onClick={() => deactivate(u._id)}>
+                          Deactivate
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

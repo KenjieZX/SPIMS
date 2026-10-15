@@ -7,7 +7,34 @@ import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdOutlineSync, MdOutlineLocalShipping } from 'react-icons/md';
+import { MdOutlineSync, MdOutlineLocalShipping, MdContentCopy, MdCheck } from 'react-icons/md';
+
+// Shows the short ID; the button copies the full public tracking link.
+function CopyTrackingLink({ id }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/track/${id}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      window.prompt('Copy this tracking link:', `${window.location.origin}/track/${id}`);
+    }
+  };
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      <span className="mono cell-muted">{id.slice(-8)}</span>
+      <button
+        onClick={copy}
+        title="Copy tracking link"
+        aria-label="Copy tracking link"
+        style={{ background: 'transparent', color: copied ? 'var(--success)' : 'var(--text-faint)', display: 'flex', padding: 2 }}
+      >
+        {copied ? <MdCheck /> : <MdContentCopy />}
+      </button>
+    </span>
+  );
+}
 
 export default function OrderList() {
   const [orders, setOrders] = useState([]);
@@ -58,7 +85,7 @@ export default function OrderList() {
             <tbody>
               {orders.map((o) => (
                 <tr key={o._id}>
-                  <td className="mono cell-muted">{o._id.slice(-8)}</td>
+                  <td><CopyTrackingLink id={o._id} /></td>
                   <td>
                     <div className="cell-primary">{o.buyer?.name}</div>
                     <div className="cell-secondary">{o.buyer?.phone}</div>

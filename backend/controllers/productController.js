@@ -1,7 +1,8 @@
 import Product from '../models/Product.js';
 import Order   from '../models/Order.js';
+import StockLog from '../models/StockLog.js';
 
-// UC5 — Dashboard summary
+// Dashboard summary
 export const getDashboard = async (req, res) => {
   try {
     const totalProducts  = await Product.countDocuments();
@@ -14,21 +15,40 @@ export const getDashboard = async (req, res) => {
   }
 };
 
-// UC6 — View stock list
+// View stock list
 export const getProducts = async (req, res) => {
   const products = await Product.find().sort({ name: 1 });
   res.json(products);
 };
 
-// UC9 — Update stock manually
+// Update stock manually — validates input and records why the quantity changed
 export const updateStockManually = async (req, res) => {
   const { quantity, reason } = req.body;
   try {
+    const newQuantity = Number(quantity);
+    if (!Number.isFinite(newQuantity) || newQuantity < 0) {
+      return res.status(400).json({ message: 'Quantity must be a number of 0 or more' });
+    }
+    if (!reason || !String(reason).trim()) {
+      return res.status(400).json({ message: 'A reason for the adjustment is required' });
+    }
+
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
-    product.quantity = quantity;
+    const previousQuantity = product.quantity;
+    product.quantity = newQuantity;
     await product.save(); // triggers status recomputation
+
+    await StockLog.create({
+      product: product._id,
+      previousQuantity,
+      newQuantity,
+      reason: String(reason).trim(),
+      source: 'manual',
+      changedBy: req.user._id,
+    });
+
     res.json({ message: 'Stock updated', product });
   } catch (err) {
     res.status(500).json({ message: err.message });

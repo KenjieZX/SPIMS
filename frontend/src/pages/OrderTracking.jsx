@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import api from '../services/api';
 import logo from '../assets/spimsLogo.png';
@@ -12,10 +12,20 @@ import './OrderTracking.css';
 const STEPS = ['Packaging', 'Ready for Collection', 'Sent'];
 
 export default function OrderTracking() {
-  const [orderId, setOrderId] = useState('');
+  const { id: linkedId } = useParams();
+  const [orderId, setOrderId] = useState(linkedId ?? '');
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(linkedId));
+
+  // Opened from a shared link (/track/:id) → look the order up immediately
+  useEffect(() => {
+    if (!linkedId) return;
+    api.get(`/orders/track/${linkedId}`)
+      .then((r) => setOrder(r.data))
+      .catch((err) => setError(err.response?.data?.message || 'Order not found'))
+      .finally(() => setLoading(false));
+  }, [linkedId]);
 
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -31,7 +41,7 @@ export default function OrderTracking() {
     setOrder(null);
     setLoading(true);
     try {
-      const { data } = await api.get(`/orders/track/${orderId}`);
+      const { data } = await api.get(`/orders/track/${orderId.trim()}`);
       setOrder(data);
     } catch (err) {
       setError(err.response?.data?.message || 'Order not found');
