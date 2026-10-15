@@ -1,0 +1,32 @@
+import { httpError } from '../utils/httpError.js';
+
+const baseUrl = () => process.env.AI_SERVICE_URL || 'http://localhost:8000';
+
+/**
+ * Sends photos (multer memory files) to the Python YOLO service and returns
+ * its JSON: per-photo counts, boxes and annotated previews.
+ */
+export const countImages = async (files, conf) => {
+  const form = new FormData();
+  for (const f of files) {
+    form.append('files', new Blob([f.buffer], { type: f.mimetype }), f.originalname);
+  }
+
+  const url = new URL('/count', baseUrl());
+  if (conf) url.searchParams.set('conf', String(conf));
+
+  let res;
+  try {
+    res = await fetch(url, { method: 'POST', body: form, signal: AbortSignal.timeout(90_000) });
+  } catch (err) {
+    if (err.name === 'TimeoutError') throw httpError(504, 'The AI service took too long to respond. Try fewer or smaller photos.');
+    throw httpError(503, 'The AI counting service is not reachable. Start it (see ai-service/README.md) and try again.');
+  }
+
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const clientFault = res.status === 400 || res.status === 413 || res.status === 422;
+    throw httpError(clientFault ? 400 : 502, typeof body.detail === 'string' ? body.detail : 'The AI service returned an error');
+  }
+  return body;
+};

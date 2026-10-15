@@ -1,0 +1,18 @@
+# YOLOv8 dataset config. Layout expected on disk:
+#
+#   datasets/spims/
+#     images/train/*.jpg   images/val/*.jpg   images/test/*.jpg
+#     labels/train/*.txt   labels/val/*.txt   labels/test/*.txt
+#
+# One .txt per image, one line per object:  <class_id> <cx> <cy> <w> <h>  (normalised 0-1)
+# Roboflow / CVAT / LabelImg can all export this "YOLOv8" format directly.
+
+path: datasets/spims
+train: images/train
+val: images/val
+test: images/test
+
+# Edit to match the classes you annotate. Index = class_id in the label files.
+names:
+  0: duck
+  1: chicken
