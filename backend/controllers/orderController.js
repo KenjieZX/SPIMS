@@ -1,4 +1,6 @@
 import Order from '../models/Order.js';
+import Payment from '../models/Payment.js';
+import { createOrderRecord } from '../services/orderService.js';
 
 // View order list
 export const getOrders = async (req, res) => {
@@ -57,11 +59,32 @@ export const trackOrder = async (req, res) => {
   }
 };
 
-// Create order (for testing / future WhatsApp integration placeholder)
+// Create order (staff entry; WhatsApp ordering will call the same service)
 export const createOrder = async (req, res) => {
   try {
-    const order = await Order.create(req.body);
+    const { buyer, product, quantity, notes } = req.body;
+    const order = await createOrderRecord({ buyerId: buyer, productId: product, quantity, notes });
     res.status(201).json(order);
+  } catch (err) {
+    res.status(err.status || 500).json({ message: err.message });
+  }
+};
+
+// View My Orders — the signed-in buyer's own orders
+export const getMyOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({ buyer: req.user._id })
+      .populate('product', 'name unit')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const awaiting = await Payment.find({
+      order: { $in: orders.map((o) => o._id) },
+      status: 'Submitted',
+    }).distinct('order');
+    const awaitingIds = new Set(awaiting.map(String));
+
+    res.json(orders.map((o) => ({ ...o, paymentSubmitted: awaitingIds.has(String(o._id)) })));
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

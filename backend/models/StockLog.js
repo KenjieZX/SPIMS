@@ -10,6 +10,7 @@ const stockLogSchema = new mongoose.Schema({
   previousQuantity: { type: Number, required: true },
   newQuantity:      { type: Number, required: true },
   reason:           { type: String, required: true, trim: true },
+  aiCount:          { type: Number, min: 0 }, // pieces the AI detected (AI sources only)
   source:           { type: String, enum: ['manual', 'ai_stock_in', 'ai_opname'], default: 'manual' },
   changedBy:        { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });

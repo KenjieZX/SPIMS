@@ -6,7 +6,7 @@ import { Card, CardHeader } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdOutlineInventory2, MdOutlineWarningAmber, MdOutlineLocalShipping, MdOutlineInbox } from 'react-icons/md';
+import { MdOutlineInventory2, MdOutlineWarningAmber, MdOutlineLocalShipping, MdOutlineInbox, MdOutlinePayments } from 'react-icons/md';
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -47,6 +47,13 @@ export default function Dashboard() {
           value={data.pendingOrders}
           icon={<MdOutlineLocalShipping />}
           tone="purple"
+        />
+        <StatCard
+          title="Payments to Verify"
+          value={data.awaitingPayments}
+          icon={<MdOutlinePayments />}
+          tone="success"
+          hint={data.awaitingPayments > 0 ? 'Buyers say they have paid' : 'Nothing waiting'}
         />
       </div>
 

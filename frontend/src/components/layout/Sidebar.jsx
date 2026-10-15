@@ -6,6 +6,8 @@ import {
   MdOutlineInventory2,
   MdOutlineLocalShipping,
   MdOutlineGroup,
+  MdOutlinePayments,
+  MdOutlineReceiptLong,
   MdOutlineLogout,
 } from 'react-icons/md';
 import './Sidebar.css';
@@ -14,6 +16,8 @@ const LINKS = [
   { to: '/dashboard', icon: <MdOutlineDashboardCustomize />, label: 'Dashboard',        roles: ['admin', 'staff'] },
   { to: '/stock',     icon: <MdOutlineInventory2 />,         label: 'Stock List',       roles: ['admin', 'staff'] },
   { to: '/orders',    icon: <MdOutlineLocalShipping />,      label: 'Orders',           roles: ['admin', 'staff'] },
+  { to: '/payments',  icon: <MdOutlinePayments />,           label: 'Payments',         roles: ['admin', 'staff'] },
+  { to: '/my-orders', icon: <MdOutlineReceiptLong />,        label: 'My Orders',        roles: ['buyer'] },
   { to: '/users',     icon: <MdOutlineGroup />,               label: 'User Management', roles: ['admin'] },
 ];
 

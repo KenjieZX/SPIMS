@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 const orderSchema = new mongoose.Schema({
   buyer:         { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   product:       { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
-  quantity:      { type: Number, required: true },
+  quantity:      { type: Number, required: true, min: 0.01 },
+  totalAmount:   { type: Number, default: 0, min: 0 }, // IDR, fixed when the order is placed
   orderStatus:   {
     type: String,
     enum: ['Packaging', 'Ready for Collection', 'Sent'],

@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../context/useAuth';
+import { formatIDR } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdEditNote, MdOutlineInventory2 } from 'react-icons/md';
+import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck } from 'react-icons/md';
 
 export default function StockList() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     api.get('/products').then((r) => {
@@ -20,6 +24,18 @@ export default function StockList() {
       setLoading(false);
     });
   }, []);
+
+  const editField = async (p, field, question) => {
+    const input = window.prompt(question, p[field] || '');
+    if (input === null) return;
+    try {
+      await api.put(`/products/${p._id}/details`, { [field]: Number(input) });
+      const r = await api.get('/products');
+      setProducts(r.data);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not update product');
+    }
+  };
 
   if (loading) return <Spinner fullPage label="Loading stock…" />;
 
@@ -29,9 +45,17 @@ export default function StockList() {
         title="Stock List"
         subtitle={`${products.length} product${products.length === 1 ? '' : 's'} in inventory`}
         action={
-          <Button icon={<MdEditNote />} onClick={() => navigate('/stock/update')}>
-            Update Stock Manually
-          </Button>
+          <>
+            <Button icon={<MdOutlineCameraAlt />} onClick={() => navigate('/stock/ai/stock-in')}>
+              AI Stock-In
+            </Button>
+            <Button icon={<MdOutlineFactCheck />} variant="secondary" onClick={() => navigate('/stock/ai/opname')}>
+              AI Stock Opname
+            </Button>
+            <Button icon={<MdEditNote />} variant="secondary" onClick={() => navigate('/stock/update')}>
+              Update Manually
+            </Button>
+          </>
         }
       />
 
@@ -50,6 +74,8 @@ export default function StockList() {
                 <th>Product name</th>
                 <th>Quantity</th>
                 <th>Unit</th>
+                <th>Price</th>
+                <th>Avg weight / piece</th>
                 <th>Stock status</th>
                 <th>Last updated</th>
               </tr>
@@ -70,6 +96,32 @@ export default function StockList() {
                     {p.quantity}
                   </td>
                   <td>{p.unit}</td>
+                  <td>
+                    <span className="mono" style={{ color: p.price ? 'var(--text)' : 'var(--warning)' }}>
+                      {p.price ? formatIDR(p.price) : 'Not set'}
+                    </span>
+                    {isAdmin && (
+                      <button
+                        onClick={() => editField(p, 'price', `Price per ${p.unit} for "${p.name}" (IDR):`)}
+                        style={{ background: 'transparent', color: 'var(--blue)', fontSize: 12.5, marginLeft: 10 }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </td>
+                  <td>
+                    <span className="mono" style={{ color: p.weightPerPiece ? 'var(--text)' : 'var(--text-faint)' }}>
+                      {p.weightPerPiece ? `${p.weightPerPiece} ${p.unit}` : 'Not set'}
+                    </span>
+                    {isAdmin && (
+                      <button
+                        onClick={() => editField(p, 'weightPerPiece', `Average weight of one piece of "${p.name}" in ${p.unit}:`)}
+                        style={{ background: 'transparent', color: 'var(--blue)', fontSize: 12.5, marginLeft: 10 }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </td>
                   <td><Badge label={p.status} /></td>
                   <td className="cell-muted">{new Date(p.updatedAt).toLocaleDateString()}</td>
                 </tr>

@@ -39,3 +39,13 @@ lerna-debug.log*
 # ---- Misc ----
 *.local
 coverage/
+
+# ---- AI service ----
+ai-service/.venv/
+ai-service/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+ai-service/models/*.pt
+ai-service/runs/
+ai-service/datasets/

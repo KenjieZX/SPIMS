@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import Order   from '../models/Order.js';
 import StockLog from '../models/StockLog.js';
+import Payment from '../models/Payment.js';
 
 // Dashboard summary
 export const getDashboard = async (req, res) => {
@@ -8,8 +9,9 @@ export const getDashboard = async (req, res) => {
     const totalProducts  = await Product.countDocuments();
     const lowStock       = await Product.countDocuments({ status: 'low' });
     const pendingOrders  = await Order.countDocuments({ orderStatus: 'Packaging' });
+    const awaitingPayments = await Payment.countDocuments({ status: 'Submitted' });
     const recentProducts = await Product.find().sort({ updatedAt: -1 }).limit(5);
-    res.json({ totalProducts, lowStock, pendingOrders, recentProducts });
+    res.json({ totalProducts, lowStock, pendingOrders, awaitingPayments, recentProducts });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -60,6 +62,29 @@ export const createProduct = async (req, res) => {
   try {
     const product = await Product.create(req.body);
     res.status(201).json(product);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// Edit commercial details — price (IDR per unit) and average weight per piece (kg). Admin only.
+export const updateProductDetails = async (req, res) => {
+  try {
+    const update = {};
+    for (const field of ['price', 'weightPerPiece']) {
+      if (req.body[field] === undefined) continue;
+      const value = Number(req.body[field]);
+      if (!Number.isFinite(value) || value < 0) {
+        return res.status(400).json({ message: `${field} must be a number of 0 or more` });
+      }
+      update[field] = value;
+    }
+    if (Object.keys(update).length === 0) {
+      return res.status(400).json({ message: 'Nothing to update' });
+    }
+    const product = await Product.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+    res.json(product);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -7,6 +7,8 @@ dotenv.config();
 const products = [
   {
     name: 'Bebek Beku Size 1.70 - 1.79',
+    price: 55000, // placeholder IDR/kg — set real prices in Stock List
+    weightPerPiece: 1.745, // placeholder: midpoint of the 1.70–1.79 kg size band
     quantity: 0,
     unit: 'kg',
     status: 'low',
@@ -14,6 +16,8 @@ const products = [
   },
   {
     name: 'Ayam Potong Ukuran 0.8 - 0.9',
+    price: 38000, // placeholder IDR/kg — set real prices in Stock List
+    weightPerPiece: 0.85, // placeholder: midpoint of the 0.8–0.9 kg size band
     quantity: 0,
     unit: 'kg',
     status: 'low',

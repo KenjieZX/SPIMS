@@ -5,6 +5,7 @@ import logo from '../assets/spimsLogo.png';
 import Button from '../components/ui/Button';
 import Alert from '../components/ui/Alert';
 import FormField from '../components/ui/FormField';
+import { homeFor } from '../utils/format';
 import './Login.css';
 
 export default function Login() {
@@ -21,8 +22,8 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await login(email, password);
-      navigate('/dashboard');
+      const signedIn = await login(email, password);
+      navigate(homeFor(signedIn.role));
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid email or password');
     } finally {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { formatIDR } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -77,9 +78,11 @@ export default function OrderList() {
                 <th>Buyer</th>
                 <th>Product</th>
                 <th>Qty</th>
+                <th>Total</th>
                 <th>Order status</th>
                 <th>Payment</th>
                 <th>Date</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -92,9 +95,17 @@ export default function OrderList() {
                   </td>
                   <td>{o.product?.name}</td>
                   <td className="mono">{o.quantity} {o.product?.unit}</td>
+                  <td className="mono">{formatIDR(o.totalAmount)}</td>
                   <td><Badge label={o.orderStatus} /></td>
                   <td><Badge label={o.paymentStatus} /></td>
                   <td className="cell-muted">{new Date(o.createdAt).toLocaleDateString()}</td>
+                  <td>
+                    {o.paymentStatus === 'Unpaid' && (
+                      <Button variant="secondary" size="sm" onClick={() => navigate(`/orders/${o._id}/payment`)}>
+                        Payment QR
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

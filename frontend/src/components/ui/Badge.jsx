@@ -12,6 +12,11 @@ const STATUS_TONE = {
   // payment
   paid:   'success',
   unpaid: 'danger',
+  // payments
+  pending:   'warning',
+  submitted: 'info',
+  verified:  'success',
+  rejected:  'danger',
   // users
   active:   'success',
   inactive: 'neutral',

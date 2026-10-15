@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import User from './models/User.js';
 import Product from './models/Product.js';
-import Order from './models/Order.js';
+import { createOrderRecord } from './services/orderService.js';
 
 dotenv.config();
 
@@ -37,14 +37,16 @@ const seed = async () => {
 
   const created = [];
   for (let i = 0; i < products.length; i++) {
-    created.push(await Order.create({
-      buyer: buyer._id,
-      product: products[i]._id,
+    const order = await createOrderRecord({
+      buyerId: buyer._id,
+      productId: products[i]._id,
       quantity: 5 * (i + 1),
-      orderStatus: statuses[i],
-      paymentStatus: payments[i],
-      statusHistory: statuses.slice(0, i + 1).map((status) => ({ status })),
-    }));
+    });
+    // Move demo orders to different stages so every status is visible
+    order.orderStatus = statuses[i];
+    order.paymentStatus = payments[i];
+    order.statusHistory = statuses.slice(0, i + 1).map((status) => ({ status }));
+    created.push(await order.save());
   }
 
   console.log('✅ Demo orders created. Use these IDs on the public tracking page:');
