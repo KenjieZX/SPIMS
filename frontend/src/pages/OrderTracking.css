@@ -26,7 +26,6 @@
 .tracking__logo {
   width: 190px;
   object-fit: contain;
-  mix-blend-mode: multiply;
   margin: 0 auto;
 }
 

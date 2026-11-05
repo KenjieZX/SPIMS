@@ -11,6 +11,8 @@ import Payments from './pages/Payments';
 import PaymentQr from './pages/PaymentQr';
 import MyOrders from './pages/MyOrders';
 import AiCountFlow from './pages/AiCountFlow';
+import StockHistory from './pages/StockHistory';
+import OrderHistory from './pages/OrderHistory';
 import StockList from './pages/StockList';
 import UpdateStock from './pages/UpdateStock';
 import OrderList from './pages/OrderList';
@@ -54,6 +56,8 @@ export default function App() {
       <Route path="/orders" element={<ProtectedRoute roles={['admin', 'staff']}><OrderList /></ProtectedRoute>} />
       <Route path="/orders/update" element={<ProtectedRoute roles={['admin', 'staff']}><UpdateOrderStatus /></ProtectedRoute>} />
 
+      <Route path="/history/stock" element={<ProtectedRoute roles={['admin', 'staff']}><StockHistory /></ProtectedRoute>} />
+      <Route path="/history/orders" element={<ProtectedRoute roles={['admin', 'staff']}><OrderHistory /></ProtectedRoute>} />
       <Route path="/payments" element={<ProtectedRoute roles={['admin', 'staff']}><Payments /></ProtectedRoute>} />
       <Route path="/orders/:id/payment" element={<ProtectedRoute roles={['admin', 'staff']}><PaymentQr mode="staff" /></ProtectedRoute>} />
 

@@ -9,6 +9,7 @@ import productRoutes from './routes/productRoutes.js';
 import orderRoutes   from './routes/orderRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import aiStockRoutes from './routes/aiStockRoutes.js';
+import historyRoutes from './routes/historyRoutes.js';
 
 dotenv.config();
 connectDB();
@@ -23,6 +24,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/orders',   orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/stock-ai', aiStockRoutes);
+app.use('/api/history',  historyRoutes);
 
 app.get('/', (req, res) => res.send('SPIMS API running'));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', uptime: process.uptime() }));

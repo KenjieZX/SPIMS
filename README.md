@@ -30,6 +30,9 @@ storage trays — replacing manual tray counts with AI-assisted detection.
   order counts
 - **Stock management** — view stock, manual quantity adjustment with a
   logged reason (e.g. AI count correction, physical recount)
+- **Audit trail** — Stock History (every manual adjustment, AI stock-in and opname with
+  who, when and why) and Order History (full status timeline and payment records per
+  order), both filterable and exportable to CSV
 - **Order management** — view, update, and publicly track order status
   through a Packaging → Ready for Collection → Sent pipeline
 - **QR payment** — QRIS codes generated per order with the exact amount; buyers tap "I've paid", staff verify against their bank/e-wallet
@@ -96,7 +99,7 @@ Work is split across three iterations between the two team members.
 |---|---|---|---|
 | **1 — The Core** ✅ | Login · Manage Users · View Inventory Dashboard · Update Order Status · Track Order Status | Logout · Register Buyer · View Stock List · Update Stock Manually · View Order List | Stability: RBAC and basic CRUD for stock and orders |
 | **2 — Integrations** 🚧 | Stock-In (AI Counting) · Stock Opname (AI) · Place Order via WhatsApp | Generate QR Payment · Verify Payment · View My Orders (Buyer Portal) | Connectivity: YOLO model and WhatsApp Business API |
-| **3 — The Audit** | View Order History | View Stock History | Accountability: transaction logs and auditability |
+| **3 — The Audit** ✅ | View Order History | View Stock History | Accountability: transaction logs and auditability |
 
 ## Getting started
 
@@ -153,6 +156,7 @@ cd backend
 npm run seed           # admin + staff users
 npm run seed:products  # products
 npm run seed:orders    # demo buyer + sample orders (run after products)
+npm test               # backend tests (no database needed)
 ```
 
 Demo logins after seeding: `admin@spims.com / admin123`, `staff@spims.com / staff123`,
@@ -211,6 +215,8 @@ All protected routes require `Authorization: Bearer <token>`.
 | PATCH | `/api/payments/:id/verify` | Admin, Staff | Verify Payment (approve / reject) |
 | PUT | `/api/orders/:id/status` | Admin, Staff | Update order status |
 | GET | `/api/orders/track/:orderId` | Public | Track order status |
+| GET | `/api/history/stock` | Admin, Staff | Stock History (filters: product, type, dates; `all=true` for export) |
+| GET | `/api/history/orders` | Admin, Staff | Order History with status timeline and payments (filters: search, status, payment, dates) |
 | GET | `/api/health` | Public | Health check |
 
 Orders can be opened directly by link: `/track/<orderId>` on the frontend.

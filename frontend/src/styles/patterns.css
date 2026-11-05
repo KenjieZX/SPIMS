@@ -266,3 +266,61 @@
   font-size: 19px;
 }
 .icon-btn:hover { background: var(--info-bg); color: var(--navy); }
+
+/* ---- History pages: filters, scrolling tables, expandable rows ---- */
+.filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface-alt);
+}
+.filter-bar__field { min-width: 130px; flex: 1 1 140px; }
+.filter-bar__field--wide { flex: 2 1 220px; }
+.filter-bar__field label { margin-bottom: 4px; }
+
+.table-scroll { overflow-x: auto; }
+.is-loading { opacity: 0.55; transition: opacity var(--duration) var(--ease); }
+
+.row-clickable { cursor: pointer; }
+.row-clickable .icon-btn { pointer-events: none; }
+
+.expand-row td { background: var(--surface-alt) !important; padding: 0; }
+.history-detail {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--space-8);
+  padding: var(--space-5) var(--space-8) var(--space-6) 64px;
+}
+.history-detail h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-light);
+  margin-bottom: var(--space-3);
+}
+
+.timeline { list-style: none; position: relative; padding-left: 20px; }
+.timeline::before {
+  content: ''; position: absolute; left: 5px; top: 6px; bottom: 6px;
+  width: 2px; background: var(--border);
+}
+.timeline li { position: relative; display: flex; flex-direction: column; padding-bottom: var(--space-3); }
+.timeline li::before {
+  content: ''; position: absolute; left: -20px; top: 5px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--blue); border: 2px solid var(--surface-alt);
+}
+
+.payment-list { list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
+.payment-list li {
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4);
+}
+.payment-list__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+
+@media (max-width: 760px) {
+  .history-detail { grid-template-columns: 1fr; padding-left: var(--space-6); gap: var(--space-5); }
+}

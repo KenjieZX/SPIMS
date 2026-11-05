@@ -17,7 +17,6 @@
 .login__logo {
   width: 190px;
   object-fit: contain;
-  mix-blend-mode: multiply; /* hides the artwork's off-white edge on the white panel */
 }
 
 .login__subtitle {

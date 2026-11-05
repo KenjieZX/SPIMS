@@ -1,12 +1,14 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import logo from '../../assets/spimsLogo.png';
+import logo from '../../assets/spimsLogoLight.png';
 import {
   MdOutlineDashboardCustomize,
   MdOutlineInventory2,
   MdOutlineLocalShipping,
   MdOutlineGroup,
   MdOutlinePayments,
+  MdOutlineHistory,
+  MdOutlineAssignment,
   MdOutlineReceiptLong,
   MdOutlineLogout,
 } from 'react-icons/md';
@@ -17,6 +19,8 @@ const LINKS = [
   { to: '/stock',     icon: <MdOutlineInventory2 />,         label: 'Stock List',       roles: ['admin', 'staff'] },
   { to: '/orders',    icon: <MdOutlineLocalShipping />,      label: 'Orders',           roles: ['admin', 'staff'] },
   { to: '/payments',  icon: <MdOutlinePayments />,           label: 'Payments',         roles: ['admin', 'staff'] },
+  { to: '/history/stock',  icon: <MdOutlineHistory />,            label: 'Stock History',    roles: ['admin', 'staff'] },
+  { to: '/history/orders', icon: <MdOutlineAssignment />,         label: 'Order History',    roles: ['admin', 'staff'] },
   { to: '/my-orders', icon: <MdOutlineReceiptLong />,        label: 'My Orders',        roles: ['buyer'] },
   { to: '/users',     icon: <MdOutlineGroup />,               label: 'User Management', roles: ['admin'] },
 ];
@@ -40,9 +44,7 @@ export default function Sidebar({ onNavigate }) {
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <div className="sidebar__logo-plate">
-          <img src={logo} alt="SPIMS" className="sidebar__logo" />
-        </div>
+        <img src={logo} alt="SPIMS" className="sidebar__logo" />
         <div className="sidebar__tagline">Smart Poultry Inventory</div>
       </div>
 

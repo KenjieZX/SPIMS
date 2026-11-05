@@ -9,7 +9,7 @@ import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck, MdOutlineEdit } from 'react-icons/md';
+import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck, MdOutlineEdit, MdOutlineHistory } from 'react-icons/md';
 
 // The AI counting screens stay hidden until a model has been trained (see ai-service/README.md).
 const AI_ENABLED = import.meta.env.VITE_ENABLE_AI === 'true';
@@ -132,7 +132,15 @@ export default function StockList() {
                   </td>
                   <td><Badge label={p.status} /></td>
                   <td className="cell-muted">{new Date(p.updatedAt).toLocaleDateString()}</td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <button
+                      className="icon-btn"
+                      title={`View history of ${p.name}`}
+                      aria-label={`View history of ${p.name}`}
+                      onClick={() => navigate(`/history/stock?product=${p._id}`)}
+                    >
+                      <MdOutlineHistory />
+                    </button>
                     <button
                       className="icon-btn"
                       title={`Edit stock of ${p.name}`}
