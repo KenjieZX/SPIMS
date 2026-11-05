@@ -55,7 +55,7 @@ input::placeholder, textarea::placeholder {
 
 input:focus, select:focus, textarea:focus {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.12);
+  box-shadow: 0 0 0 3px rgba(44, 94, 173, 0.16);
 }
 
 input:disabled, select:disabled {
@@ -93,7 +93,7 @@ button:disabled {
 
 /* Global keyboard focus visibility */
 :focus-visible {
-  outline: 2px solid var(--ice);
+  outline: 2px solid var(--bright);
   outline-offset: 2px;
 }
 
@@ -101,8 +101,9 @@ button:disabled {
 table { width: 100%; border-collapse: collapse; }
 
 th {
-  background: var(--navy);
-  color: var(--text-on-dark);
+  background: var(--info-bg);
+  color: var(--navy);
+  border-bottom: 1px solid var(--border);
   padding: 13px 18px;
   text-align: left;
   font-family: var(--font-display);

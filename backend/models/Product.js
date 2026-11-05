@@ -11,9 +11,9 @@ const productSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // Auto-compute status before save
-productSchema.pre('save', function (next) {
+// (Mongoose 9: hooks no longer receive a `next` callback — just return.)
+productSchema.pre('save', function () {
   this.status = this.quantity <= this.threshold ? 'low' : 'sufficient';
-  next();
 });
 
 export default mongoose.model('Product', productSchema);

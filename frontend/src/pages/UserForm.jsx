@@ -9,6 +9,7 @@ import FormField from '../components/ui/FormField';
 import { MdArrowBack } from 'react-icons/md';
 
 const EMPTY = { name: '', email: '', password: '', phone: '', whatsapp: '', isActive: 'true' };
+const WA_HINT = 'Start with 0 or the country code (e.g. +62). Buyers order through this number.';
 
 /**
  * One form for two jobs:
@@ -21,6 +22,7 @@ export default function UserForm() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState(EMPTY);
+  const [role, setRole] = useState('staff'); // buyers: WhatsApp required, email optional
   const [loading, setLoading] = useState(isEdit);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -32,12 +34,13 @@ export default function UserForm() {
       .then((r) => {
         const u = r.data.find((x) => x._id === id);
         if (!u) return setError('User not found');
+        setRole(u.role);
         setForm({
           name: u.name || '',
           email: u.email || '',
           password: '',
           phone: u.phone || '',
-          whatsapp: u.whatsapp || '',
+          whatsapp: u.whatsapp ? `+${u.whatsapp}` : '',
           isActive: String(u.isActive),
         });
       })
@@ -78,7 +81,7 @@ export default function UserForm() {
       <button className="back-link" onClick={() => navigate('/users')}>
         <MdArrowBack /> Back to Users
       </button>
-      <h1>{isEdit ? 'Edit User' : 'Add Staff Account'}</h1>
+      <h1>{isEdit ? `Edit ${role === 'admin' ? 'Admin' : role === 'buyer' ? 'Buyer' : 'Staff'}` : 'Add Staff Account'}</h1>
       <p style={{ color: 'var(--text-light)', marginBottom: 'var(--space-6)' }}>
         {isEdit
           ? 'Update contact details, reset a password, or enable/disable the account.'
@@ -93,8 +96,11 @@ export default function UserForm() {
           <FormField label="Full name" htmlFor="name">
             <input id="name" name="name" value={form.name} onChange={handleChange} required />
           </FormField>
-          <FormField label="Email address" htmlFor="email">
-            <input id="email" name="email" type="email" value={form.email} onChange={handleChange} required />
+          <FormField label={role === 'buyer' ? 'Email address (optional)' : 'Email address'} htmlFor="email">
+            <input id="email" name="email" type="email" value={form.email} onChange={handleChange} required={role !== 'buyer'} />
+          </FormField>
+          <FormField label={role === 'buyer' ? 'WhatsApp number' : 'WhatsApp number (optional)'} htmlFor="whatsapp" hint={WA_HINT}>
+            <input id="whatsapp" name="whatsapp" type="tel" value={form.whatsapp} onChange={handleChange} required={role === 'buyer'} />
           </FormField>
           <FormField
             label={isEdit ? 'New password' : 'Initial password'}
@@ -111,11 +117,8 @@ export default function UserForm() {
               autoComplete="new-password"
             />
           </FormField>
-          <FormField label="Phone number" htmlFor="phone">
+          <FormField label="Other phone number (optional)" htmlFor="phone">
             <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange} />
-          </FormField>
-          <FormField label="WhatsApp number" htmlFor="whatsapp">
-            <input id="whatsapp" name="whatsapp" type="tel" value={form.whatsapp} onChange={handleChange} />
           </FormField>
           {isEdit && (
             <FormField label="Account status" htmlFor="isActive">

@@ -19,12 +19,12 @@
 .btn--primary {
   background: var(--blue);
   color: white;
-  box-shadow: 0 2px 8px rgba(21, 101, 192, 0.28);
+  box-shadow: 0 2px 8px rgba(44, 94, 173, 0.28);
 }
 .btn--primary:hover:not(:disabled) {
-  background: #0F55A8;
+  background: #234E92;
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(21, 101, 192, 0.34);
+  box-shadow: 0 6px 16px rgba(44, 94, 173, 0.34);
 }
 .btn--primary:active:not(:disabled) { transform: translateY(0); }
 

@@ -15,8 +15,9 @@
 .login__brand { margin-bottom: var(--space-8); }
 
 .login__logo {
-  width: 176px;
+  width: 190px;
   object-fit: contain;
+  mix-blend-mode: multiply; /* hides the artwork's off-white edge on the white panel */
 }
 
 .login__subtitle {
@@ -48,8 +49,8 @@
 .login__aside {
   position: relative;
   background:
-    radial-gradient(circle at 15% 20%, rgba(63, 208, 224, 0.16), transparent 45%),
-    linear-gradient(160deg, var(--navy) 0%, #0B1638 65%, #060B1F 100%);
+    radial-gradient(circle at 15% 20%, rgba(75, 184, 250, 0.35), transparent 45%),
+    linear-gradient(160deg, #2C5EAD 0%, #234E92 60%, #1B3E78 100%);
   display: flex;
   align-items: flex-end;
   padding: var(--space-12);
@@ -78,7 +79,7 @@
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ice);
+  color: var(--pale);
   margin-bottom: var(--space-4);
 }
 

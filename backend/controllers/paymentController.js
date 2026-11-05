@@ -53,7 +53,7 @@ export const getPayments = async (req, res) => {
         path: 'order',
         select: 'quantity totalAmount orderStatus paymentStatus buyer product',
         populate: [
-          { path: 'buyer', select: 'name phone' },
+          { path: 'buyer', select: 'name whatsapp' },
           { path: 'product', select: 'name unit' },
         ],
       })

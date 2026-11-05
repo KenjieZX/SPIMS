@@ -18,16 +18,17 @@ const loadStoredUser = () => {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(loadStoredUser);
 
-  // UC1 — Login
-  const login = async (email, password) => {
-    const { data } = await api.post('/auth/login', { email, password });
+  // Login
+  const login = async (identifier, password) => {
+    // identifier = email (staff/admin) or WhatsApp number (buyers)
+    const { data } = await api.post('/auth/login', { identifier, password });
     localStorage.setItem('token', data.token);
     localStorage.setItem('user', JSON.stringify(data.user));
     setUser(data.user);
     return data.user;
   };
 
-  // UC2 — Logout
+  // Logout
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');

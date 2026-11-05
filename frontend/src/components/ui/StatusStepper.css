@@ -36,10 +36,10 @@
 }
 
 .stepper__node--done {
-  background: var(--navy);
-  border-color: var(--navy);
+  background: var(--blue);
+  border-color: var(--blue);
   color: white;
-  box-shadow: 0 0 0 4px rgba(15, 27, 76, 0.1);
+  box-shadow: 0 0 0 4px rgba(44, 94, 173, 0.16);
 }
 
 .stepper__line {
@@ -50,7 +50,7 @@
   transition: background var(--duration) var(--ease);
 }
 
-.stepper__line--done { background: var(--navy); }
+.stepper__line--done { background: var(--blue); }
 
 .stepper__label {
   font-size: 11.5px;

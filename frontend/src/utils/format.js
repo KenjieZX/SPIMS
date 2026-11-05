@@ -7,3 +7,6 @@ export const formatIDR = (amount) =>
 
 // Where each role lands after signing in
 export const homeFor = (role) => (role === 'buyer' ? '/my-orders' : '/dashboard');
+
+// Stored as digits with country code ("6281234567890"); shown as "+6281234567890"
+export const formatWhatsapp = (n) => (n ? `+${n}` : '—');

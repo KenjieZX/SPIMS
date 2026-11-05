@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { formatWhatsapp } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -62,8 +63,8 @@ export default function UserManagement() {
               <tr>
                 <th>Name</th>
                 <th>Email</th>
+                <th>WhatsApp</th>
                 <th>Role</th>
-                <th>Phone</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -72,9 +73,9 @@ export default function UserManagement() {
               {users.map((u) => (
                 <tr key={u._id}>
                   <td className="cell-primary">{u.name}</td>
-                  <td>{u.email}</td>
+                  <td>{u.email || '—'}</td>
+                  <td className="mono">{formatWhatsapp(u.whatsapp)}</td>
                   <td style={{ textTransform: 'capitalize' }}>{u.role}</td>
-                  <td>{u.phone || '—'}</td>
                   <td><Badge label={u.isActive ? 'Active' : 'Inactive'} /></td>
                   <td>
                     <div style={{ display: 'flex', gap: 8 }}>

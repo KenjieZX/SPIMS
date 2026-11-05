@@ -21,6 +21,9 @@ storage trays — replacing manual tray counts with AI-assisted detection.
 
 ## Features
 
+- **WhatsApp-first buyers** — a buyer's WhatsApp number is required and email is
+  optional; numbers are stored in international format so incoming WhatsApp
+  messages can be matched to buyers, and buyers can sign in with it
 - **Role-based access control** — Admin, Staff, and Buyer roles with distinct
   permissions enforced at the API layer
 - **Inventory dashboard** — live stock levels, low-stock alerts, pending
@@ -141,6 +144,7 @@ cp frontend/.env.example frontend/.env
 | Variable | Description |
 |---|---|
 | `VITE_API_URL` | Base URL of the backend API, e.g. `http://localhost:5000/api` |
+| `VITE_ENABLE_AI` | `true` to show the AI Stock-In / Opname buttons (default `false` until a model is trained) |
 
 ### 3. Seed the database (optional)
 
@@ -152,7 +156,7 @@ npm run seed:orders    # demo buyer + sample orders (run after products)
 ```
 
 Demo logins after seeding: `admin@spims.com / admin123`, `staff@spims.com / staff123`,
-`buyer@spims.com / buyer123`. Set product prices in **Stock List** (admin) before
+`buyer@spims.com / buyer123`. Buyers can also sign in with their WhatsApp number. Set product prices in **Stock List** (admin) before
 generating payment QRs.
 
 ### 4. Run the app
@@ -214,8 +218,8 @@ Orders can be opened directly by link: `/track/<orderId>` on the frontend.
 ## Design system
 
 SPIMS's interface follows a **cold-chain operations console** visual
-identity: a navy/steel-blue palette with an ice-cyan accent for live/active
-states, Barlow Condensed for display type, and JetBrains Mono for
+identity: a clear-blue palette (`#2C5EAD` primary, `#1591DC` / `#4BB8FA` accents,
+`#C4E2F5` tints) with a sky-blue accent for live/active states, Barlow Condensed for display type, and JetBrains Mono for
 quantities, IDs, and timestamps — reinforcing the feel of a warehouse data
 console rather than a generic dashboard. Design tokens live in
 `frontend/src/styles/tokens.css`.

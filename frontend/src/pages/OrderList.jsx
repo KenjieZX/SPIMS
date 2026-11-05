@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { formatIDR } from '../utils/format';
+import { formatIDR, formatWhatsapp } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -91,7 +91,7 @@ export default function OrderList() {
                   <td><CopyTrackingLink id={o._id} /></td>
                   <td>
                     <div className="cell-primary">{o.buyer?.name}</div>
-                    <div className="cell-secondary">{o.buyer?.phone}</div>
+                    <div className="cell-secondary mono">{formatWhatsapp(o.buyer?.whatsapp)}</div>
                   </td>
                   <td>{o.product?.name}</td>
                   <td className="mono">{o.quantity} {o.product?.unit}</td>

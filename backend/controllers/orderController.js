@@ -6,7 +6,7 @@ import { createOrderRecord } from '../services/orderService.js';
 export const getOrders = async (req, res) => {
   try {
     const orders = await Order.find()
-      .populate('buyer', 'name phone whatsapp')
+      .populate('buyer', 'name whatsapp')
       .populate('product', 'name unit')
       .sort({ createdAt: -1 });
     res.json(orders);

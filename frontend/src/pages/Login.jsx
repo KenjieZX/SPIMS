@@ -9,7 +9,7 @@ import { homeFor } from '../utils/format';
 import './Login.css';
 
 export default function Login() {
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -22,7 +22,7 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      const signedIn = await login(email, password);
+      const signedIn = await login(identifier, password);
       navigate(homeFor(signedIn.role));
     } catch (err) {
       setError(err.response?.data?.message || 'Invalid email or password');
@@ -45,13 +45,13 @@ export default function Login() {
         <Alert tone="danger">{error}</Alert>
 
         <form onSubmit={handleSubmit} noValidate>
-          <FormField label="Email address" htmlFor="email">
+          <FormField label="Email or WhatsApp number" htmlFor="identifier">
             <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
+              id="identifier"
+              type="text"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="you@company.com or 0812-3456-7890"
               autoComplete="username"
               required
             />

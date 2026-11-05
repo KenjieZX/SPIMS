@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { Card } from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -9,7 +9,9 @@ import { MdArrowBack } from 'react-icons/md';
 
 export default function UpdateStock() {
   const [products, setProducts] = useState([]);
-  const [selectedId, setSelectedId] = useState('');
+  const [searchParams] = useSearchParams();
+  // Arriving from the Stock List's edit icon preselects that product
+  const [selectedId, setSelectedId] = useState(searchParams.get('product') ?? '');
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
   const [success, setSuccess] = useState('');

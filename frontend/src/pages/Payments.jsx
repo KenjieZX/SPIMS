@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
-import { formatIDR } from '../utils/format';
+import { formatIDR, formatWhatsapp } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -95,7 +95,7 @@ export default function Payments() {
                   </td>
                   <td>
                     <div className="cell-primary">{p.order?.buyer?.name ?? '—'}</div>
-                    <div className="cell-secondary">{p.order?.buyer?.phone}</div>
+                    <div className="cell-secondary mono">{formatWhatsapp(p.order?.buyer?.whatsapp)}</div>
                   </td>
                   <td>
                     {p.order?.product?.name}

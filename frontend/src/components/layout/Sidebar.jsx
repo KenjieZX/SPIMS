@@ -40,7 +40,9 @@ export default function Sidebar({ onNavigate }) {
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <img src={logo} alt="SPIMS" className="sidebar__logo" />
+        <div className="sidebar__logo-plate">
+          <img src={logo} alt="SPIMS" className="sidebar__logo" />
+        </div>
         <div className="sidebar__tagline">Smart Poultry Inventory</div>
       </div>
 

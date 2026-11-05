@@ -9,7 +9,10 @@ import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck } from 'react-icons/md';
+import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck, MdOutlineEdit } from 'react-icons/md';
+
+// The AI counting screens stay hidden until a model has been trained (see ai-service/README.md).
+const AI_ENABLED = import.meta.env.VITE_ENABLE_AI === 'true';
 
 export default function StockList() {
   const [products, setProducts] = useState([]);
@@ -46,14 +49,18 @@ export default function StockList() {
         subtitle={`${products.length} product${products.length === 1 ? '' : 's'} in inventory`}
         action={
           <>
-            <Button icon={<MdOutlineCameraAlt />} onClick={() => navigate('/stock/ai/stock-in')}>
-              AI Stock-In
-            </Button>
-            <Button icon={<MdOutlineFactCheck />} variant="secondary" onClick={() => navigate('/stock/ai/opname')}>
-              AI Stock Opname
-            </Button>
-            <Button icon={<MdEditNote />} variant="secondary" onClick={() => navigate('/stock/update')}>
-              Update Manually
+            {AI_ENABLED && (
+              <>
+                <Button icon={<MdOutlineCameraAlt />} onClick={() => navigate('/stock/ai/stock-in')}>
+                  AI Stock-In
+                </Button>
+                <Button icon={<MdOutlineFactCheck />} variant="secondary" onClick={() => navigate('/stock/ai/opname')}>
+                  AI Stock Opname
+                </Button>
+              </>
+            )}
+            <Button icon={<MdEditNote />} onClick={() => navigate('/stock/update')}>
+              Update Stock Manually
             </Button>
           </>
         }
@@ -78,6 +85,7 @@ export default function StockList() {
                 <th>Avg weight / piece</th>
                 <th>Stock status</th>
                 <th>Last updated</th>
+                <th aria-label="Actions"></th>
               </tr>
             </thead>
             <tbody>
@@ -96,7 +104,7 @@ export default function StockList() {
                     {p.quantity}
                   </td>
                   <td>{p.unit}</td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <span className="mono" style={{ color: p.price ? 'var(--text)' : 'var(--warning)' }}>
                       {p.price ? formatIDR(p.price) : 'Not set'}
                     </span>
@@ -109,7 +117,7 @@ export default function StockList() {
                       </button>
                     )}
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <span className="mono" style={{ color: p.weightPerPiece ? 'var(--text)' : 'var(--text-faint)' }}>
                       {p.weightPerPiece ? `${p.weightPerPiece} ${p.unit}` : 'Not set'}
                     </span>
@@ -124,6 +132,16 @@ export default function StockList() {
                   </td>
                   <td><Badge label={p.status} /></td>
                   <td className="cell-muted">{new Date(p.updatedAt).toLocaleDateString()}</td>
+                  <td>
+                    <button
+                      className="icon-btn"
+                      title={`Edit stock of ${p.name}`}
+                      aria-label={`Edit stock of ${p.name}`}
+                      onClick={() => navigate(`/stock/update?product=${p._id}`)}
+                    >
+                      <MdOutlineEdit />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
