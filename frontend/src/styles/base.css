@@ -150,3 +150,10 @@ tbody tr:last-child td { border-bottom: none; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---- Responsive tables: scroll inside the card instead of squashing ---- */
+.card { overflow-x: auto; }
+@media (max-width: 760px) {
+  .card table { min-width: 620px; }
+  h1 { font-size: 25px; }
+}

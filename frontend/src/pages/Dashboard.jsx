@@ -4,6 +4,7 @@ import PageHeader from '../components/ui/PageHeader';
 import StatCard from '../components/ui/StatCard';
 import { Card, CardHeader } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
+import Alert from '../components/ui/Alert';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
 import { MdOutlineInventory2, MdOutlineWarningAmber, MdOutlineLocalShipping, MdOutlineInbox, MdOutlinePayments } from 'react-icons/md';
@@ -11,15 +12,17 @@ import { MdOutlineInventory2, MdOutlineWarningAmber, MdOutlineLocalShipping, MdO
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.get('/products/dashboard').then((r) => {
-      setData(r.data);
-      setLoading(false);
-    });
+    api.get('/products/dashboard')
+      .then((r) => setData(r.data))
+      .catch((err) => setError(err.response?.data?.message || 'Could not load the dashboard'))
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) return <Spinner fullPage label="Loading dashboard…" />;
+  if (error || !data) return <Alert tone="danger">{error || 'No data'}</Alert>;
 
   return (
     <div>

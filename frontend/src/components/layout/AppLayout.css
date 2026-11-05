@@ -3,11 +3,30 @@
   min-height: 100vh;
 }
 
+.app-layout__sidebar-slot {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
+  flex-shrink: 0;
+  z-index: 10;
+}
+
 .app-layout__main {
   flex: 1;
   min-width: 0;
   background: var(--bg);
   padding: var(--space-8) var(--space-10);
+  animation: page-in 0.22s var(--ease);
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 1100px) {
+  .app-layout__main { padding: var(--space-6) var(--space-6); }
 }
 
 .app-layout__topbar-mobile {
@@ -51,6 +70,7 @@
   }
 
   .app-layout__sidebar-slot {
+    height: auto;
     position: fixed;
     top: 0; left: 0; bottom: 0;
     z-index: 30;

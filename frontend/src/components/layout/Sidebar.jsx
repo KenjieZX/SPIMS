@@ -11,6 +11,8 @@ import {
   MdOutlineAssignment,
   MdOutlineReceiptLong,
   MdOutlineLogout,
+  MdChevronLeft,
+  MdChevronRight,
 } from 'react-icons/md';
 import './Sidebar.css';
 
@@ -25,7 +27,7 @@ const LINKS = [
   { to: '/users',     icon: <MdOutlineGroup />,               label: 'User Management', roles: ['admin'] },
 ];
 
-export default function Sidebar({ onNavigate }) {
+export default function Sidebar({ onNavigate, collapsed = false, onToggle }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -42,15 +44,24 @@ export default function Sidebar({ onNavigate }) {
     .toUpperCase();
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${collapsed ? 'sidebar--collapsed' : ''}`}>
+      <button
+        className="sidebar__toggle"
+        onClick={onToggle}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      >
+        {collapsed ? <MdChevronRight /> : <MdChevronLeft />}
+      </button>
+
       <div className="sidebar__brand">
-        <img src={logo} alt="SPIMS" className="sidebar__logo" />
-        <div className="sidebar__tagline">Smart Poultry Inventory</div>
+        <img src={collapsed ? '/favicon.png' : logo} alt="SPIMS" className={collapsed ? 'sidebar__mark' : 'sidebar__logo'} />
+        {!collapsed && <div className="sidebar__tagline">Smart Poultry Inventory</div>}
       </div>
 
       <div className="sidebar__user">
-        <div className="sidebar__avatar">{initials}</div>
-        <div>
+        <div className="sidebar__avatar" title={collapsed ? `${user?.name} (${user?.role})` : undefined}>{initials}</div>
+        <div className="sidebar__user-text">
           <div className="sidebar__user-name">{user?.name}</div>
           <div className="sidebar__user-role">{user?.role}</div>
         </div>
@@ -62,17 +73,18 @@ export default function Sidebar({ onNavigate }) {
             key={link.to}
             to={link.to}
             onClick={onNavigate}
+            title={collapsed ? link.label : undefined}
             className={({ isActive }) => `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`}
           >
             <span className="sidebar__link-icon">{link.icon}</span>
-            {link.label}
+            <span className="sidebar__label">{link.label}</span>
           </NavLink>
         ))}
       </nav>
 
-      <button className="sidebar__logout" onClick={handleLogout}>
+      <button className="sidebar__logout" onClick={handleLogout} title={collapsed ? 'Logout' : undefined}>
         <MdOutlineLogout />
-        Logout
+        <span className="sidebar__label">Logout</span>
       </button>
     </aside>
   );

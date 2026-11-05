@@ -1,23 +1,24 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/useAuth';
 import { homeFor } from './utils/format';
 
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import UserManagement from './pages/UserManagement';
-import RegisterBuyer from './pages/RegisterBuyer';
-import UserForm from './pages/UserForm';
-import Payments from './pages/Payments';
-import PaymentQr from './pages/PaymentQr';
-import MyOrders from './pages/MyOrders';
-import AiCountFlow from './pages/AiCountFlow';
-import StockHistory from './pages/StockHistory';
-import OrderHistory from './pages/OrderHistory';
-import StockList from './pages/StockList';
-import UpdateStock from './pages/UpdateStock';
-import OrderList from './pages/OrderList';
-import UpdateOrderStatus from './pages/UpdateOrderStatus';
-import OrderTracking from './pages/OrderTracking';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const UserManagement = lazy(() => import('./pages/UserManagement'));
+const RegisterBuyer = lazy(() => import('./pages/RegisterBuyer'));
+const UserForm = lazy(() => import('./pages/UserForm'));
+const Payments = lazy(() => import('./pages/Payments'));
+const PaymentQr = lazy(() => import('./pages/PaymentQr'));
+const MyOrders = lazy(() => import('./pages/MyOrders'));
+const AiCountFlow = lazy(() => import('./pages/AiCountFlow'));
+const StockHistory = lazy(() => import('./pages/StockHistory'));
+const OrderHistory = lazy(() => import('./pages/OrderHistory'));
+const StockList = lazy(() => import('./pages/StockList'));
+const UpdateStock = lazy(() => import('./pages/UpdateStock'));
+const OrderList = lazy(() => import('./pages/OrderList'));
+const UpdateOrderStatus = lazy(() => import('./pages/UpdateOrderStatus'));
+const OrderTracking = lazy(() => import('./pages/OrderTracking'));
 import AppLayout from './components/layout/AppLayout';
 import Spinner from './components/ui/Spinner';
 
@@ -26,7 +27,11 @@ const ProtectedRoute = ({ children, roles }) => {
   if (loading) return <Spinner fullPage />;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to={homeFor(user.role)} replace />;
-  return <AppLayout>{children}</AppLayout>;
+  return (
+    <AppLayout>
+      <Suspense fallback={<Spinner fullPage />}>{children}</Suspense>
+    </AppLayout>
+  );
 };
 
 // Sends people to the right home page for their role (buyers have no dashboard)
@@ -37,6 +42,7 @@ const HomeRedirect = () => {
 
 export default function App() {
   return (
+    <Suspense fallback={<Spinner fullPage />}>
     <Routes>
       {/* Public */}
       <Route path="/login" element={<Login />} />
@@ -68,5 +74,6 @@ export default function App() {
       {/* Default */}
       <Route path="*" element={<HomeRedirect />} />
     </Routes>
+    </Suspense>
   );
 }
