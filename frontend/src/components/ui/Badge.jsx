@@ -17,6 +17,10 @@ const STATUS_TONE = {
   submitted: 'info',
   verified:  'success',
   rejected:  'danger',
+  // order source
+  whatsapp: 'success',
+  web:      'neutral',
+  manual:   'info',
   // users
   active:   'success',
   inactive: 'neutral',

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { homeFor } from '../utils/format';
 import api from '../services/api';
 import logo from '../assets/spimsLogo.png';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Alert from '../components/ui/Alert';
+import { MdArrowBack } from 'react-icons/md';
 import StatusStepper from '../components/ui/StatusStepper';
 import './OrderTracking.css';
 
@@ -55,6 +57,11 @@ export default function OrderTracking() {
   return (
     <div className="tracking">
       <div className="tracking__card">
+        {user && (
+          <button className="back-link tracking__back" onClick={() => navigate(homeFor(user.role))}>
+            <MdArrowBack /> Back to dashboard
+          </button>
+        )}
         <div className="tracking__header">
           <img src={logo} alt="SPIMS" className="tracking__logo" />
           <h1 className="tracking__heading">Track your order</h1>

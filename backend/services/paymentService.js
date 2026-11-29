@@ -8,10 +8,8 @@ import { httpError } from '../utils/httpError.js';
  * needed. Rejected payments stay as history; a new QR is issued after them.
  */
 export const getOrCreatePayment = async (order) => {
-  const open = await Payment.findOne({
-    order: order._id,
-    status: { $in: ['Pending', 'Submitted', 'Verified'] },
-  });
+  const findOpen = () => Payment.findOne({ order: order._id, isOpen: true });
+  const open = await findOpen();
   if (open) return open;
 
   if (order.paymentStatus === 'Paid') throw httpError(400, 'This order is already marked as paid');
@@ -22,13 +20,23 @@ export const getOrCreatePayment = async (order) => {
   const reference = `SPIMS-${String(order._id).slice(-6).toUpperCase()}`;
   const { payload, isDemo } = buildPaymentPayload({ reference, amount: order.totalAmount });
 
-  return Payment.create({
-    order: order._id,
-    amount: order.totalAmount,
-    reference,
-    qrPayload: payload,
-    isDemo,
-  });
+  try {
+    return await Payment.create({
+      order: order._id,
+      amount: order.totalAmount,
+      reference,
+      qrPayload: payload,
+      isDemo,
+    });
+  } catch (err) {
+    // Two requests arrived at the same moment (e.g. a double page load): the unique index
+    // let only one through, so hand back that one instead of failing.
+    if (err.code === 11000) {
+      const existing = await findOpen();
+      if (existing) return existing;
+    }
+    throw err;
+  }
 };
 
 export const withQr = async (payment) => ({

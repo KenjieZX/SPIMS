@@ -151,6 +151,7 @@ export const getOrderHistory = async (req, res) => {
         orderStatus: o.orderStatus,
         paymentStatus: o.paymentStatus,
         notes: o.notes,
+        source: o.source || 'web',
         statusHistory: (o.statusHistory || []).map((h) => ({
           status: h.status, changedAt: h.changedAt, changedBy: h.changedBy ? { name: h.changedBy.name } : null,
         })),

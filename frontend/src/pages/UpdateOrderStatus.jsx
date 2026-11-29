@@ -73,7 +73,7 @@ export default function UpdateOrderStatus() {
                 <span>Product:</span><strong>{current.product?.name}</strong>
               </div>
               <div className="info-strip__item">
-                <span>Qty:</span><strong>{current.quantity}</strong>
+                <span>Qty:</span><strong>{current.quantity} {current.product?.unit}</strong>
               </div>
               <div className="info-strip__item">
                 <span>Current status:</span><Badge label={current.orderStatus} />
@@ -95,6 +95,17 @@ export default function UpdateOrderStatus() {
               ))}
             </div>
           </FormField>
+
+          {current && newStatus === 'Sent' && !current.stockDeducted && (
+            <Alert tone="warning">
+              Marking this order as Sent removes {current.quantity} {current.product?.unit} of {current.product?.name} from stock.
+            </Alert>
+          )}
+          {current && current.orderStatus === 'Sent' && newStatus && newStatus !== 'Sent' && (
+            <Alert tone="warning">
+              This order was already sent. Moving it back returns {current.quantity} {current.product?.unit} to stock.
+            </Alert>
+          )}
 
           <Button type="submit" fullWidth disabled={!selected || !newStatus}>
             Update Status

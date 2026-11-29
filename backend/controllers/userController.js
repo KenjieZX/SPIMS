@@ -51,6 +51,16 @@ export const registerBuyer = async (req, res) => {
 };
 
 // Manage Users — list
+// Active buyers for the staff "New Order" form (names and numbers only).
+export const listBuyers = async (req, res) => {
+  try {
+    const buyers = await User.find({ role: 'buyer', isActive: true }).select('name whatsapp').sort({ name: 1 }).lean();
+    res.json(buyers);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
 export const getUsers = async (req, res) => {
   try {
     const users = await User.find().select('-password').sort({ role: 1, name: 1 });

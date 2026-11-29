@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { sourceLabel } from '../utils/format';
 import { formatIDR, formatWhatsapp } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import Button from '../components/ui/Button';
@@ -8,7 +9,7 @@ import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdOutlineSync, MdOutlineLocalShipping, MdContentCopy, MdCheck } from 'react-icons/md';
+import { MdAdd, MdOutlineSync, MdOutlineLocalShipping, MdContentCopy, MdCheck } from 'react-icons/md';
 
 // Shows the short ID; the button copies the full public tracking link.
 function CopyTrackingLink({ id }) {
@@ -57,9 +58,14 @@ export default function OrderList() {
         title="Order List"
         subtitle={`${orders.length} total order${orders.length === 1 ? '' : 's'}`}
         action={
-          <Button icon={<MdOutlineSync />} onClick={() => navigate('/orders/update')}>
-            Update Order Status
-          </Button>
+          <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+            <Button variant="secondary" icon={<MdAdd />} onClick={() => navigate('/orders/new')}>
+              New Order
+            </Button>
+            <Button icon={<MdOutlineSync />} onClick={() => navigate('/orders/update')}>
+              Update Order Status
+            </Button>
+          </div>
         }
       />
 
@@ -68,7 +74,7 @@ export default function OrderList() {
           <EmptyState
             icon={<MdOutlineLocalShipping />}
             title="No orders yet"
-            description="Orders placed by buyers will appear here."
+            description="Orders from WhatsApp and manual entries will appear here."
           />
         ) : (
           <table>
@@ -79,6 +85,7 @@ export default function OrderList() {
                 <th>Product</th>
                 <th>Qty</th>
                 <th>Total</th>
+                <th>Source</th>
                 <th>Order status</th>
                 <th>Payment</th>
                 <th>Date</th>
@@ -96,6 +103,7 @@ export default function OrderList() {
                   <td>{o.product?.name}</td>
                   <td className="mono">{o.quantity} {o.product?.unit}</td>
                   <td className="mono">{formatIDR(o.totalAmount)}</td>
+                  <td><Badge label={sourceLabel(o.source)} /></td>
                   <td><Badge label={o.orderStatus} /></td>
                   <td><Badge label={o.paymentStatus} /></td>
                   <td className="cell-muted">{new Date(o.createdAt).toLocaleDateString()}</td>

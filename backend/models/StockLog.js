@@ -10,8 +10,10 @@ const stockLogSchema = new mongoose.Schema({
   previousQuantity: { type: Number, required: true },
   newQuantity:      { type: Number, required: true },
   reason:           { type: String, required: true, trim: true },
-  aiCount:          { type: Number, min: 0 }, // pieces the AI detected (AI sources only)
-  source:           { type: String, enum: ['manual', 'ai_stock_in', 'ai_opname'], default: 'manual' },
+  aiCount:          { type: Number, min: 0 }, // ekor the AI detected (AI sources only)
+  kg:               { type: Number, min: 0 }, // weight of the ekor entered, when given (used only for pricing)
+  batchDate:        { type: String, match: /^\d{4}-\d{2}-\d{2}$/ }, // stock-in date (YYYY-MM-DD, Asia/Makassar) = the batch of an AI stock-in
+  source:           { type: String, enum: ['manual', 'ai_stock_in', 'ai_opname', 'order_sent'], default: 'manual' },
   changedBy:        { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 

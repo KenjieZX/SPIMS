@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import api from '../services/api';
+import { sourceLabel } from '../utils/format';
 import { useFetch } from '../hooks/useFetch';
 import { downloadCsv, dayStart, dayEnd } from '../utils/csv';
 import { formatIDR, formatWhatsapp } from '../utils/format';
@@ -149,6 +150,7 @@ export default function OrderHistory() {
                     <th>Buyer</th>
                     <th>Product</th>
                     <th>Total</th>
+                    <th>Source</th>
                     <th>Status</th>
                     <th>Payment</th>
                     <th>Date</th>
@@ -175,6 +177,7 @@ export default function OrderHistory() {
                             <div className="cell-secondary mono">{o.quantity} {o.product?.unit}</div>
                           </td>
                           <td className="mono">{formatIDR(o.totalAmount)}</td>
+                          <td><Badge label={sourceLabel(o.source)} /></td>
                           <td><Badge label={o.orderStatus} /></td>
                           <td><Badge label={o.paymentStatus} /></td>
                           <td className="cell-muted" style={{ whiteSpace: 'nowrap' }}>{new Date(o.createdAt).toLocaleDateString()}</td>
@@ -182,7 +185,7 @@ export default function OrderHistory() {
 
                         {isOpen && (
                           <tr className="expand-row">
-                            <td colSpan={8}>
+                            <td colSpan={9}>
                               <div className="history-detail">
                                 <div>
                                   <h3>Status history</h3>

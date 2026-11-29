@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { formatIDR } from '../utils/format';
@@ -28,7 +28,11 @@ export default function PaymentQr({ mode }) {
   const request = () =>
     isBuyer ? api.get(`/payments/mine/${id}`) : api.post(`/payments/order/${id}/qr`);
 
+  const requested = useRef(null); // StrictMode runs effects twice in dev — ask for the QR once per order
+
   useEffect(() => {
+    if (requested.current === `${isBuyer}-${id}`) return;
+    requested.current = `${isBuyer}-${id}`;
     (isBuyer ? api.get(`/payments/mine/${id}`) : api.post(`/payments/order/${id}/qr`))
       .then((r) => setPayment(r.data))
       .catch((err) => setError(err.response?.data?.message || 'Could not load payment'))

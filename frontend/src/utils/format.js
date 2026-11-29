@@ -1,3 +1,5 @@
+export const sourceLabel = (s) => ({ whatsapp: 'WhatsApp', manual: 'Manual', web: 'Web' }[s] || 'Web');
+
 export const formatIDR = (amount) =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',

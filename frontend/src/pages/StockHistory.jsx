@@ -19,6 +19,7 @@ const TYPES = {
   manual:      { label: 'Manual adjustment', tone: 'neutral' },
   ai_stock_in: { label: 'AI Stock-In',       tone: 'success' },
   ai_opname:   { label: 'AI Stock Opname',   tone: 'info' },
+  order_sent:  { label: 'Order sent',        tone: 'warning' },
 };
 
 const fmt = (n) => Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });

@@ -11,6 +11,8 @@ const orderSchema = new mongoose.Schema({
     default: 'Packaging'
   },
   paymentStatus: { type: String, enum: ['Unpaid', 'Paid'], default: 'Unpaid' },
+  source:        { type: String, enum: ['web', 'whatsapp', 'manual'], default: 'web' }, // where the order was placed
+  stockDeducted: { type: Boolean, default: false }, // stock leaves when the order is Sent; this stops a double deduction
   notes:         { type: String },
   statusHistory: [{
     status:    String,

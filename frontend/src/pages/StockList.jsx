@@ -9,7 +9,7 @@ import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck, MdOutlineEdit, MdOutlineHistory } from 'react-icons/md';
+import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck, MdOutlineEdit, MdOutlineHistory, MdAdd } from 'react-icons/md';
 
 // The AI counting screens stay hidden until a model has been trained (see ai-service/README.md).
 const AI_ENABLED = import.meta.env.VITE_ENABLE_AI === 'true';
@@ -59,6 +59,11 @@ export default function StockList() {
                 </Button>
               </>
             )}
+            {isAdmin && (
+              <Button icon={<MdAdd />} variant="secondary" onClick={() => navigate('/stock/new')}>
+                Add Product
+              </Button>
+            )}
             <Button icon={<MdEditNote />} onClick={() => navigate('/stock/update')}>
               Update Stock Manually
             </Button>
@@ -71,7 +76,8 @@ export default function StockList() {
           <EmptyState
             icon={<MdOutlineInventory2 />}
             title="No products yet"
-            description="Products added to inventory will appear here."
+            description={isAdmin ? 'Add your first product, then add stock to it.' : 'Ask an Admin to add the first product.'}
+            action={isAdmin && <Button icon={<MdAdd />} onClick={() => navigate('/stock/new')}>Add Product</Button>}
           />
         ) : (
           <table>
@@ -105,12 +111,12 @@ export default function StockList() {
                   </td>
                   <td>{p.unit}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <span className="mono" style={{ color: p.price ? 'var(--text)' : 'var(--warning)' }}>
-                      {p.price ? formatIDR(p.price) : 'Not set'}
+                    <span className="mono" style={{ color: p.cogsPerKg ? 'var(--text)' : 'var(--warning)' }}>
+                      {p.cogsPerKg ? formatIDR(p.cogsPerKg) : 'Not set'}
                     </span>
                     {isAdmin && (
                       <button
-                        onClick={() => editField(p, 'price', `Price per ${p.unit} for "${p.name}" (IDR):`)}
+                        onClick={() => editField(p, 'cogsPerKg', `Cost of goods sold (COGS) per kg for "${p.name}" (IDR):`)}
                         style={{ background: 'transparent', color: 'var(--blue)', fontSize: 12.5, marginLeft: 10 }}
                       >
                         Edit
@@ -119,11 +125,24 @@ export default function StockList() {
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <span className="mono" style={{ color: p.weightPerPiece ? 'var(--text)' : 'var(--text-faint)' }}>
-                      {p.weightPerPiece ? `${p.weightPerPiece} ${p.unit}` : 'Not set'}
+                      {p.weightPerPiece ? `${Number(p.weightPerPiece.toFixed(3))} kg` : 'Not set'}
                     </span>
                     {isAdmin && (
                       <button
-                        onClick={() => editField(p, 'weightPerPiece', `Average weight of one piece of "${p.name}" in ${p.unit}:`)}
+                        onClick={() => editField(p, 'weightPerPiece', `Average weight of one ekor of "${p.name}" in kg (total kg ÷ ekor):`)}
+                        style={{ background: 'transparent', color: 'var(--blue)', fontSize: 12.5, marginLeft: 10 }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <span className="mono" title="(COGS per kg × kg) ÷ ekor" style={{ color: p.price ? 'var(--text)' : 'var(--warning)' }}>
+                      {p.price ? formatIDR(p.price) : 'Not set'}
+                    </span>
+                    {isAdmin && !(p.cogsPerKg > 0) && (
+                      <button
+                        onClick={() => editField(p, 'price', `Price per ekor for "${p.name}" (IDR) — or set the COGS per kg to calculate it:`)}
                         style={{ background: 'transparent', color: 'var(--blue)', fontSize: 12.5, marginLeft: 10 }}
                       >
                         Edit

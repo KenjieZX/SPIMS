@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { formatIDR } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import { Card, CardHeader } from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -8,7 +9,7 @@ import Alert from '../components/ui/Alert';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import FormField from '../components/ui/FormField';
-import { MdArrowBack, MdOutlineAddPhotoAlternate, MdClose, MdOutlineAutoAwesome } from 'react-icons/md';
+import { MdArrowBack, MdOutlineAddPhotoAlternate, MdOutlinePhotoCamera, MdClose, MdOutlineAutoAwesome } from 'react-icons/md';
 
 const MODES = {
   stock_in: {
@@ -35,11 +36,10 @@ const ALL = '__all__';
 const round2 = (n) => Math.round(n * 100) / 100;
 const MAX_PHOTOS = 10;
 
-// Pieces → stock quantity, using the product's average weight when it has one.
-const suggest = (result, key, product) => {
+// Stock is counted in ekor (pieces), so the AI count is the suggested quantity.
+const suggest = (result, key) => {
   if (!result) return '';
-  const pieces = key === ALL ? result.totalCount : result.countsByClass[key] ?? 0;
-  return String(product?.weightPerPiece > 0 ? round2(pieces * product.weightPerPiece) : pieces);
+  return String(key === ALL ? result.totalCount : result.countsByClass[key] ?? 0);
 };
 const piecesOf = (result, key) =>
   !result ? 0 : key === ALL ? result.totalCount : result.countsByClass[key] ?? 0;
@@ -57,6 +57,7 @@ export default function AiCountFlow({ mode }) {
   const [result, setResult] = useState(null);
   const [classKey, setClassKey] = useState(ALL);
   const [quantity, setQuantity] = useState('');
+  const [kg, setKg] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -73,12 +74,12 @@ export default function AiCountFlow({ mode }) {
 
   const onProduct = (id) => {
     setProductId(id);
-    if (result) setQuantity(suggest(result, classKey, products.find((p) => p._id === id)));
+    if (result) setQuantity(suggest(result, classKey));
   };
 
   const onClass = (key) => {
     setClassKey(key);
-    setQuantity(suggest(result, key, product));
+    setQuantity(suggest(result, key));
   };
 
   const addPhotos = (e) => {
@@ -109,7 +110,7 @@ export default function AiCountFlow({ mode }) {
       const { data } = await api.post('/stock-ai/count', form);
       setResult(data);
       setClassKey(ALL);
-      setQuantity(suggest(data, ALL, product));
+      setQuantity(suggest(data, ALL));
     } catch (err) {
       setError(err.response?.data?.message || 'Counting failed');
     } finally {
@@ -120,7 +121,9 @@ export default function AiCountFlow({ mode }) {
   const qty = Number(quantity);
   const recorded = product?.quantity ?? 0;
   const variance = round2(qty - recorded);
-  const canConfirm = product && result && quantity !== '' && Number.isFinite(qty) && qty >= 0 && (mode !== 'stock_in' || qty > 0);
+  const canConfirm = product && result && quantity !== '' && Number.isInteger(qty) && qty >= 0 && (mode !== 'stock_in' || qty > 0);
+  const previewPrice =
+    product?.cogsPerKg > 0 && Number(kg) > 0 && qty > 0 ? Math.round((product.cogsPerKg * Number(kg)) / qty) : null;
 
   const confirmSave = async () => {
     if (mode === 'opname' && recorded > 0 && Math.abs(variance) / recorded > 0.2) {
@@ -134,7 +137,7 @@ export default function AiCountFlow({ mode }) {
     setSaving(true);
     try {
       await api.post('/stock-ai/confirm', {
-        productId, mode, quantity: qty, aiCount: pieces, note,
+        productId, mode, quantity: qty, aiCount: pieces, note, kg: kg === '' ? undefined : Number(kg),
       });
       setSuccess(
         mode === 'stock_in'
@@ -145,6 +148,7 @@ export default function AiCountFlow({ mode }) {
       setPhotos([]);
       setResult(null);
       setQuantity('');
+      setKg('');
       setNote('');
       setProductId('');
       await loadProducts();
@@ -182,8 +186,8 @@ export default function AiCountFlow({ mode }) {
             <div className="info-strip" style={{ marginBottom: 0 }}>
               <div className="info-strip__item"><span>Recorded stock:</span><strong className="mono">{product.quantity} {product.unit}</strong></div>
               <div className="info-strip__item">
-                <span>Avg weight per piece:</span>
-                <strong className="mono">{product.weightPerPiece > 0 ? `${product.weightPerPiece} ${product.unit}` : 'not set'}</strong>
+                <span>Price per {product.unit}:</span>
+                <strong className="mono">{product.price > 0 ? formatIDR(product.price) : 'not set'}</strong>
               </div>
             </div>
           )}
@@ -193,12 +197,20 @@ export default function AiCountFlow({ mode }) {
       <Card padded={false} className="ai-step">
         <CardHeader title="2 · Photos" subtitle="Clear, well-lit, taken from above. Add several photos for several trays." />
         <div className="ai-step__body">
-          <label className="dropzone" htmlFor="photos">
-            <MdOutlineAddPhotoAlternate />
-            <strong>Add photos</strong>
-            <span>Take a photo or choose files · up to {MAX_PHOTOS}</span>
-            <input id="photos" type="file" accept="image/*" multiple onChange={addPhotos} hidden />
-          </label>
+          <div className="photo-actions" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <label className="dropzone" htmlFor="photos-camera" style={{ flex: '1 1 200px' }}>
+              <MdOutlinePhotoCamera />
+              <strong>Take photo</strong>
+              <span>Opens the phone camera</span>
+              <input id="photos-camera" type="file" accept="image/*" capture="environment" onChange={addPhotos} hidden />
+            </label>
+            <label className="dropzone" htmlFor="photos" style={{ flex: '1 1 200px' }}>
+              <MdOutlineAddPhotoAlternate />
+              <strong>Choose from gallery</strong>
+              <span>Up to {MAX_PHOTOS} photos</span>
+              <input id="photos" type="file" accept="image/*" multiple onChange={addPhotos} hidden />
+            </label>
+          </div>
 
           {photos.length > 0 && (
             <div className="thumb-grid">
@@ -285,20 +297,28 @@ export default function AiCountFlow({ mode }) {
               <FormField
                 label={`${cfg.quantityLabel} (${product?.unit ?? ''})`}
                 htmlFor="quantity"
-                hint={
-                  product?.weightPerPiece > 0
-                    ? `${pieces} pieces × ${product.weightPerPiece} ${product.unit} each. Edit if the real weight differs.`
-                    : 'No average weight set for this product, so the piece count is used. Edit to the real weight.'
-                }
+                hint={`The AI counted ${pieces} ekor. Edit if the real count differs.`}
               >
                 <input
                   id="quantity"
                   type="number"
                   min="0"
-                  step="any"
+                  step="1"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                 />
+              </FormField>
+
+              <FormField
+                label="Total weight of these ekor (kg) — optional"
+                htmlFor="kg"
+                hint={
+                  previewPrice !== null
+                    ? `Price per ekor = (COGS ${formatIDR(product.cogsPerKg)}/kg × ${kg} kg) ÷ ${qty} ekor = ${formatIDR(previewPrice)}`
+                    : 'Used only to calculate the price per ekor. Stock is counted in ekor.'
+                }
+              >
+                <input id="kg" type="number" min="0" step="any" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="e.g. 22.5" />
               </FormField>
 
               {product && Number.isFinite(qty) && quantity !== '' && (

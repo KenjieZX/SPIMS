@@ -5,6 +5,7 @@ import { Card } from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Alert from '../components/ui/Alert';
 import FormField from '../components/ui/FormField';
+import { formatIDR } from '../utils/format';
 import { MdArrowBack } from 'react-icons/md';
 
 export default function UpdateStock() {
@@ -13,6 +14,7 @@ export default function UpdateStock() {
   // Arriving from the Stock List's edit icon preselects that product
   const [selectedId, setSelectedId] = useState(searchParams.get('product') ?? '');
   const [quantity, setQuantity] = useState('');
+  const [kg, setKg] = useState('');
   const [reason, setReason] = useState('');
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
@@ -23,6 +25,11 @@ export default function UpdateStock() {
   }, []);
 
   const current = products.find((p) => p._id === selectedId);
+  // price per ekor = (COGS per kg × kg) / ekor
+  const previewPrice =
+    current?.cogsPerKg > 0 && Number(kg) > 0 && Number(quantity) > 0
+      ? Math.round((current.cogsPerKg * Number(kg)) / Number(quantity))
+      : null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,10 +38,12 @@ export default function UpdateStock() {
     try {
       await api.put(`/products/${selectedId}/stock`, {
         quantity: Number(quantity),
+        kg: kg === '' ? undefined : Number(kg),
         reason,
       });
       setSuccess('Stock updated successfully.');
       setQuantity('');
+      setKg('');
       setReason('');
       setSelectedId('');
       api.get('/products').then((r) => setProducts(r.data));
@@ -83,15 +92,38 @@ export default function UpdateStock() {
             </div>
           )}
 
-          <FormField label="New quantity" htmlFor="quantity">
+          <FormField label={`New quantity (${current?.unit ?? 'ekor'})`} htmlFor="quantity">
             <input
               id="quantity"
               type="number"
               min="0"
+              step="1"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               required
-              placeholder="Enter corrected quantity"
+              placeholder="Number of ekor in stock"
+            />
+          </FormField>
+
+          <FormField
+            label="Total weight of these ekor (kg) — optional"
+            htmlFor="kg"
+            hint={
+              previewPrice !== null
+                ? `Price per ekor = (COGS ${formatIDR(current.cogsPerKg)}/kg × ${kg} kg) ÷ ${quantity} ekor = ${formatIDR(previewPrice)}`
+                : current && !(current.cogsPerKg > 0)
+                  ? 'Set the COGS per kg in the Stock List to get a price per ekor.'
+                  : 'Used only to calculate the price per ekor. Stock is counted in ekor.'
+            }
+          >
+            <input
+              id="kg"
+              type="number"
+              min="0"
+              step="any"
+              value={kg}
+              onChange={(e) => setKg(e.target.value)}
+              placeholder="e.g. 22.5"
             />
           </FormField>
 

@@ -83,6 +83,7 @@ export const verifyPayment = async (req, res) => {
     }
 
     payment.status = approved ? 'Verified' : 'Rejected';
+    if (!approved) payment.isOpen = false; // a rejected payment is history; the buyer can get a new QR
     payment.verifiedBy = req.user._id;
     payment.verifiedAt = new Date();
     if (note) payment.note = note;

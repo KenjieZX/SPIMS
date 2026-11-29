@@ -9,6 +9,8 @@
     "seed": "node seed.js",
     "seed:products": "node seedProducts.js",
     "seed:orders": "node seedOrders.js",
+    "fix:payments": "node scripts/fixPayments.js",
+    "migrate:ekor": "node scripts/migrateToEkor.js",
     "test": "node --test \"tests/*.test.mjs\""
   },
   "type": "module",

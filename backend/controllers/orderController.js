@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import Payment from '../models/Payment.js';
 import { createOrderRecord } from '../services/orderService.js';
+import { deductStockForOrder, restoreStockForOrder } from '../services/stockService.js';
 
 // View order list
 export const getOrders = async (req, res) => {
@@ -15,7 +16,7 @@ export const getOrders = async (req, res) => {
   }
 };
 
-// Update order status
+// Update order status. Stock is deducted when the order becomes Sent.
 export const updateOrderStatus = async (req, res) => {
   const { orderStatus } = req.body;
   try {
@@ -24,14 +25,20 @@ export const updateOrderStatus = async (req, res) => {
     }
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (order.orderStatus === orderStatus) return res.json({ message: 'Order status unchanged', order });
 
-    order.statusHistory.push({ status: orderStatus, changedBy: req.user._id });
-    order.orderStatus = orderStatus;
-    await order.save();
+    // Stock first: if there is not enough, the status does not change
+    if (orderStatus === 'Sent') await deductStockForOrder(order, req.user._id);
+    else if (order.orderStatus === 'Sent') await restoreStockForOrder(order, req.user._id);
 
-    res.json({ message: 'Order status updated', order });
+    const fresh = await Order.findById(order._id);
+    fresh.statusHistory.push({ status: orderStatus, changedBy: req.user._id });
+    fresh.orderStatus = orderStatus;
+    await fresh.save();
+
+    res.json({ message: 'Order status updated', order: fresh });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(err.status || 500).json({ message: err.message });
   }
 };
 
@@ -59,11 +66,30 @@ export const trackOrder = async (req, res) => {
   }
 };
 
-// Create order (staff entry; WhatsApp ordering will call the same service)
+// Create order (manual staff entry for walk-in / physical purchases)
 export const createOrder = async (req, res) => {
   try {
-    const { buyer, product, quantity, notes } = req.body;
-    const order = await createOrderRecord({ buyerId: buyer, productId: product, quantity, notes });
+    const { buyer, product, quantity, notes, paidInPerson } = req.body;
+    const order = await createOrderRecord({
+      buyerId: buyer, productId: product, quantity, notes, source: 'manual', createdBy: req.user._id,
+    });
+    // Counter sale paid on the spot: record a verified cash payment so the order shows as Paid.
+    if (paidInPerson === true) {
+      await Payment.create({
+        order: order._id,
+        amount: order.totalAmount,
+        reference: `CASH-${String(order._id).slice(-8).toUpperCase()}`,
+        method: 'Cash',
+        qrPayload: 'N/A (paid in person)',
+        status: 'Verified',
+        submittedAt: new Date(),
+        verifiedBy: req.user._id,
+        verifiedAt: new Date(),
+        note: 'Paid in person',
+      });
+      order.paymentStatus = 'Paid';
+      await order.save();
+    }
     res.status(201).json(order);
   } catch (err) {
     res.status(err.status || 500).json({ message: err.message });

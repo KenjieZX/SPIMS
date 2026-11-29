@@ -12,6 +12,10 @@ const paymentSchema = new mongoose.Schema({
   verifiedBy:  { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   verifiedAt:  { type: Date },
   note:        { type: String, trim: true },
+  isOpen:      { type: Boolean, default: true }, // false once rejected; only ONE open payment may exist per order
 }, { timestamps: true });
+
+// Database-level guard: two requests at the same moment can no longer create two payments for one order.
+paymentSchema.index({ order: 1 }, { name: 'one_open_payment_per_order', unique: true, partialFilterExpression: { isOpen: true } });
 
 export default mongoose.model('Payment', paymentSchema);

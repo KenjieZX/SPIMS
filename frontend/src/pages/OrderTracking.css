@@ -76,3 +76,5 @@
   text-align: center;
   margin-top: var(--space-6);
 }
+
+.tracking__back { margin-bottom: var(--space-4); }
