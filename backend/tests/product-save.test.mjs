@@ -15,9 +15,11 @@ doc.quantity = 500;
 await doc.save();
 assert.equal(doc.status, 'sufficient');
 
-// Price per ekor = (COGS per kg × kg) / ekor, recalculated by the save hook
+// Selling price is set by the Admin and is independent of HPP (COGS): saving never overwrites it
+doc.price = 40000;
 doc.cogsPerKg = 38000;
 doc.weightPerPiece = 22.5 / 25; // a 22.5 kg sack holding 25 ekor
 await doc.save();
-assert.equal(doc.price, 34200);
+assert.equal(doc.price, 40000);
+assert.equal(Math.round(doc.cogsPerKg * doc.weightPerPiece), 34200); // HPP per ekor, shown in the Stock List
 console.log('product save hook tests passed');

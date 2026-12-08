@@ -10,7 +10,7 @@ import { MdArrowBack } from 'react-icons/md';
 
 export default function AddProduct() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', quantity: '0', kg: '', cogsPerKg: '', threshold: '50' });
+  const [form, setForm] = useState({ name: '', quantity: '0', kg: '', cogsPerKg: '', price: '', threshold: '50' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -30,6 +30,7 @@ export default function AddProduct() {
         quantity: Number(form.quantity || 0),
         kg: form.kg === '' ? undefined : Number(form.kg),
         cogsPerKg: form.cogsPerKg === '' ? undefined : Number(form.cogsPerKg),
+        price: form.price === '' ? undefined : Number(form.price),
         threshold: form.threshold === '' ? undefined : Number(form.threshold),
       });
       navigate('/stock');
@@ -67,15 +68,19 @@ export default function AddProduct() {
           </FormField>
 
           <FormField
-            label="COGS per kg (IDR) — optional"
+            label="HPP per kg (IDR, what you pay) — optional"
             htmlFor="cogsPerKg"
             hint={
               previewPrice !== null
-                ? `Price per ekor = (${formatIDR(Number(form.cogsPerKg))}/kg × ${form.kg} kg) ÷ ${form.quantity} ekor = ${formatIDR(previewPrice)}`
-                : 'With COGS and the weight, the price per ekor is calculated automatically.'
+                ? `HPP per ekor = (${formatIDR(Number(form.cogsPerKg))}/kg × ${form.kg} kg) ÷ ${form.quantity} ekor = ${formatIDR(previewPrice)}`
+                : 'With HPP and the weight, the HPP per ekor is calculated automatically.'
             }
           >
             <input id="cogsPerKg" type="number" min="0" step="any" value={form.cogsPerKg} onChange={set('cogsPerKg')} />
+          </FormField>
+
+          <FormField label="Selling price per ekor (IDR) — optional" htmlFor="price" hint="What buyers pay. Set it before taking orders.">
+            <input id="price" type="number" min="0" step="any" value={form.price} onChange={set('price')} />
           </FormField>
 
           <FormField label="Low-stock threshold (ekor)" htmlFor="threshold">

@@ -9,7 +9,7 @@ import { Card } from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
-import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck, MdOutlineEdit, MdOutlineHistory, MdAdd } from 'react-icons/md';
+import { MdEditNote, MdOutlineInventory2, MdOutlineCameraAlt, MdOutlineFactCheck, MdOutlineEdit, MdOutlineHistory, MdAdd, MdOutlineDriveFileRenameOutline, MdOutlineDelete } from 'react-icons/md';
 
 // The AI counting screens stay hidden until a model has been trained (see ai-service/README.md).
 const AI_ENABLED = import.meta.env.VITE_ENABLE_AI === 'true';
@@ -37,6 +37,33 @@ export default function StockList() {
       setProducts(r.data);
     } catch (err) {
       alert(err.response?.data?.message || 'Could not update product');
+    }
+  };
+
+  const reload = async () => setProducts((await api.get('/products')).data);
+
+  const renameProduct = async (p) => {
+    const input = window.prompt(`New name for "${p.name}":`, p.name);
+    if (input === null || input.trim() === p.name) return;
+    try {
+      await api.put(`/products/${p._id}/details`, { name: input });
+      await reload();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not rename product');
+    }
+  };
+
+  const deleteProduct = async (p) => {
+    const typed = window.prompt(
+      `Delete "${p.name}"?\n\nThis removes the product and its stock history and cannot be undone.\n` +
+      `Products used by orders cannot be deleted.\n\nType the exact name to confirm:`
+    );
+    if (typed === null) return;
+    try {
+      await api.delete(`/products/${p._id}`, { data: { confirmName: typed } });
+      await reload();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not delete product');
     }
   };
 
@@ -85,10 +112,12 @@ export default function StockList() {
               <tr>
                 <th>#</th>
                 <th>Product name</th>
-                <th>Quantity</th>
-                <th>Unit</th>
-                <th>Price</th>
-                <th>Avg weight / piece</th>
+                <th>Quantity (ekor)</th>
+                <th>Unit (kg)</th>
+                <th>HPP (per kg)</th>
+                <th>HPP (per ekor)</th>
+                <th>Avg weight / ekor</th>
+                <th>Price (per ekor)</th>
                 <th>Stock status</th>
                 <th>Last updated</th>
                 <th aria-label="Actions"></th>
@@ -109,19 +138,26 @@ export default function StockList() {
                   >
                     {p.quantity}
                   </td>
-                  <td>{p.unit}</td>
+                  <td className="mono" title="Quantity × average weight per ekor">
+                    {p.weightPerPiece > 0 ? `${Number((p.quantity * p.weightPerPiece).toFixed(2))} kg` : <span style={{ color: 'var(--text-faint)' }}>—</span>}
+                  </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <span className="mono" style={{ color: p.cogsPerKg ? 'var(--text)' : 'var(--warning)' }}>
                       {p.cogsPerKg ? formatIDR(p.cogsPerKg) : 'Not set'}
                     </span>
                     {isAdmin && (
                       <button
-                        onClick={() => editField(p, 'cogsPerKg', `Cost of goods sold (COGS) per kg for "${p.name}" (IDR):`)}
+                        onClick={() => editField(p, 'cogsPerKg', `HPP (cost price) per kg for "${p.name}" (IDR):`)}
                         style={{ background: 'transparent', color: 'var(--blue)', fontSize: 12.5, marginLeft: 10 }}
                       >
                         Edit
                       </button>
                     )}
+                  </td>
+                  <td className="mono" title="HPP per kg × average weight per ekor">
+                    {p.cogsPerKg > 0 && p.weightPerPiece > 0
+                      ? formatIDR(Math.round(p.cogsPerKg * p.weightPerPiece))
+                      : <span style={{ color: 'var(--text-faint)' }}>—</span>}
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <span className="mono" style={{ color: p.weightPerPiece ? 'var(--text)' : 'var(--text-faint)' }}>
@@ -137,12 +173,12 @@ export default function StockList() {
                     )}
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <span className="mono" title="(COGS per kg × kg) ÷ ekor" style={{ color: p.price ? 'var(--text)' : 'var(--warning)' }}>
+                    <span className="mono" title="Selling price per ekor" style={{ color: p.price ? 'var(--text)' : 'var(--warning)' }}>
                       {p.price ? formatIDR(p.price) : 'Not set'}
                     </span>
-                    {isAdmin && !(p.cogsPerKg > 0) && (
+                    {isAdmin && (
                       <button
-                        onClick={() => editField(p, 'price', `Price per ekor for "${p.name}" (IDR) — or set the COGS per kg to calculate it:`)}
+                        onClick={() => editField(p, 'price', `Selling price per ekor for "${p.name}" (IDR):`)}
                         style={{ background: 'transparent', color: 'var(--blue)', fontSize: 12.5, marginLeft: 10 }}
                       >
                         Edit
@@ -168,6 +204,27 @@ export default function StockList() {
                     >
                       <MdOutlineEdit />
                     </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          className="icon-btn"
+                          title={`Rename ${p.name}`}
+                          aria-label={`Rename ${p.name}`}
+                          onClick={() => renameProduct(p)}
+                        >
+                          <MdOutlineDriveFileRenameOutline />
+                        </button>
+                        <button
+                          className="icon-btn"
+                          title={`Delete ${p.name}`}
+                          aria-label={`Delete ${p.name}`}
+                          onClick={() => deleteProduct(p)}
+                          style={{ color: 'var(--red, #C62828)' }}
+                        >
+                          <MdOutlineDelete />
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -49,3 +49,4 @@ ai-service/__pycache__/
 ai-service/models/*.pt
 ai-service/runs/
 ai-service/datasets/
+ai-service/ocr_eval.csv

@@ -110,10 +110,10 @@ export default function UpdateStock() {
             htmlFor="kg"
             hint={
               previewPrice !== null
-                ? `Price per ekor = (COGS ${formatIDR(current.cogsPerKg)}/kg × ${kg} kg) ÷ ${quantity} ekor = ${formatIDR(previewPrice)}`
+                ? `HPP per ekor = (HPP ${formatIDR(current.cogsPerKg)}/kg × ${kg} kg) ÷ ${quantity} ekor = ${formatIDR(previewPrice)}`
                 : current && !(current.cogsPerKg > 0)
-                  ? 'Set the COGS per kg in the Stock List to get a price per ekor.'
-                  : 'Used only to calculate the price per ekor. Stock is counted in ekor.'
+                  ? 'Set the HPP per kg in the Stock List to get the HPP per ekor.'
+                  : 'Used only to calculate the HPP per ekor. Stock is counted in ekor.'
             }
           >
             <input

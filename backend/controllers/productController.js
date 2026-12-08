@@ -47,7 +47,7 @@ export const updateStockManually = async (req, res) => {
     const previousQuantity = product.quantity;
     product.quantity = newQuantity;
     if (weight !== undefined && newQuantity > 0) product.weightPerPiece = weight / newQuantity;
-    await product.save(); // recomputes status and price per ekor
+    await product.save(); // recomputes the stock status
 
     await StockLog.create({
       product: product._id,
@@ -75,6 +75,7 @@ export const createProduct = async (req, res) => {
     const quantity  = num(req.body.quantity);
     const threshold = num(req.body.threshold, 50);
     const cogsPerKg = num(req.body.cogsPerKg);
+    const price     = num(req.body.price);
     const kg        = req.body.kg === undefined || req.body.kg === '' ? undefined : Number(req.body.kg);
 
     if (!Number.isInteger(quantity) || quantity < 0) {
@@ -90,16 +91,20 @@ export const createProduct = async (req, res) => {
       return res.status(400).json({ message: 'Weight (kg) must be greater than 0' });
     }
 
+    if (!Number.isFinite(price) || price < 0) {
+      return res.status(400).json({ message: 'Selling price must be 0 or more' });
+    }
+
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (await Product.findOne({ name: new RegExp(`^${escaped}$`, 'i') })) {
       return res.status(409).json({ message: 'A product with this name already exists' });
     }
 
     const product = new Product({
-      name, quantity, threshold, cogsPerKg, unit: 'ekor',
+      name, quantity, threshold, cogsPerKg, price, unit: 'ekor',
       weightPerPiece: kg && quantity > 0 ? kg / quantity : 0,
     });
-    await product.save(); // sets status and price per ekor
+    await product.save(); // sets the stock status
 
     if (quantity > 0) {
       await StockLog.create({
@@ -121,11 +126,20 @@ export const createProduct = async (req, res) => {
 // Edit commercial details. Admin only.
 //   cogsPerKg      cost of goods sold, IDR per kg
 //   weightPerPiece kg per ekor
-//   price          IDR per ekor — calculated as (COGS × kg) / ekor once both of the above are set;
-//                  it can be typed directly only while COGS is not set.
+//   name           rename (must stay unique)
+//   price          SELLING price, IDR per ekor (independent of COGS; HPP per ekor = cogsPerKg × weightPerPiece)
 export const updateProductDetails = async (req, res) => {
   try {
     const update = {};
+    if (req.body.name !== undefined) {
+      const name = String(req.body.name).trim();
+      if (!name) return res.status(400).json({ message: 'Product name cannot be empty' });
+      if (name.length > 100) return res.status(400).json({ message: 'Product name is too long' });
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const clash = await Product.findOne({ _id: { $ne: req.params.id }, name: new RegExp(`^${escaped}$`, 'i') });
+      if (clash) return res.status(409).json({ message: 'Another product already has this name' });
+      update.name = name;
+    }
     for (const field of ['price', 'cogsPerKg', 'weightPerPiece']) {
       if (req.body[field] === undefined) continue;
       const value = Number(req.body[field]);
@@ -140,8 +154,34 @@ export const updateProductDetails = async (req, res) => {
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
     product.set(update);
-    await product.save(); // the save hook recalculates the price per ekor
+    await product.save(); // the save hook recomputes the stock status
     res.json(product);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// Delete a product. Admin only, and the caller must type the exact product name.
+// Refused while any order refers to the product (it would break order history).
+// Its stock history is removed with it, since the rows would have nothing to point to.
+export const deleteProduct = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+
+    if (String(req.body?.confirmName ?? '') !== product.name) {
+      return res.status(400).json({ message: 'Type the exact product name to confirm the deletion' });
+    }
+    const orders = await Order.countDocuments({ product: product._id });
+    if (orders > 0) {
+      return res.status(409).json({
+        message: `Cannot delete: ${orders} order${orders === 1 ? '' : 's'} use this product. Rename it instead.`,
+      });
+    }
+
+    const logs = await StockLog.deleteMany({ product: product._id });
+    await product.deleteOne();
+    res.json({ message: `"${product.name}" deleted`, removedLogs: logs.deletedCount });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

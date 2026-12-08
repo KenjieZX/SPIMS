@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { formatIDR } from '../utils/format';
 import PageHeader from '../components/ui/PageHeader';
 import { Card, CardHeader } from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -9,40 +8,51 @@ import Alert from '../components/ui/Alert';
 import Badge from '../components/ui/Badge';
 import Spinner from '../components/ui/Spinner';
 import FormField from '../components/ui/FormField';
-import { MdArrowBack, MdOutlineAddPhotoAlternate, MdOutlinePhotoCamera, MdClose, MdOutlineAutoAwesome } from 'react-icons/md';
+import {
+  MdArrowBack, MdOutlineAddPhotoAlternate, MdOutlinePhotoCamera, MdClose, MdOutlineAutoAwesome, MdAdd,
+} from 'react-icons/md';
 
 const MODES = {
   stock_in: {
     title: 'AI Stock-In',
-    subtitle: 'Photograph an incoming delivery. The AI counts it and you confirm what gets added to stock.',
-    quantityLabel: 'Quantity to add',
+    subtitle: 'Photograph the sack labels of an incoming delivery. The AI reads each label and you confirm every sack before it is added to stock.',
     confirmLabel: 'Add to stock',
   },
   opname: {
     title: 'AI Stock Opname',
-    subtitle: 'Photograph what is physically in the freezer. The AI counts it and you compare it with the recorded stock.',
-    quantityLabel: 'Counted quantity',
+    subtitle: 'Photograph the sack labels in the freezer. The AI reads them and you compare the total with the recorded stock.',
     confirmLabel: 'Set stock to counted quantity',
   },
 };
 
-const CONFIDENCE = [
-  { value: 0.25, label: 'Balanced (recommended)' },
-  { value: 0.5,  label: 'Strict — fewer false counts' },
-  { value: 0.15, label: 'Sensitive — catches faint items' },
-];
-
-const ALL = '__all__';
-const round2 = (n) => Math.round(n * 100) / 100;
 const MAX_PHOTOS = 10;
+const SIZES = ['0.8', '0.9'];
+const round2 = (n) => Math.round(n * 100) / 100;
+const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
 
-// Stock is counted in ekor (pieces), so the AI count is the suggested quantity.
-const suggest = (result, key) => {
-  if (!result) return '';
-  return String(key === ALL ? result.totalCount : result.countsByClass[key] ?? 0);
+// "STAR 0,9" and "Ayam 0.9" both match size 0.9; if 0 or 2+ products match, Staff pick.
+const matchProduct = (size, products) => {
+  if (!size) return '';
+  const re = new RegExp(`(^|[^\\d.,])${String(size).replace('.', '[.,]')}(?!\\d)`);
+  const hits = products.filter((p) => re.test(p.name));
+  return hits.length === 1 ? hits[0]._id : '';
 };
-const piecesOf = (result, key) =>
-  !result ? 0 : key === ALL ? result.totalCount : result.countsByClass[key] ?? 0;
+
+let rowSeq = 0;
+const makeRow = (fields) => ({ id: ++rowSeq, productId: '', size: '', kg: '', ekor: '', gross: '', aiFlags: [], crop: null, photo: '', aiEkor: null, ...fields });
+
+// Checks that update live as Staff edit a row (the AI's own flags are shown too).
+const rowWarnings = (r) => {
+  const w = [];
+  const kg = num(r.kg), ekor = num(r.ekor), size = num(r.size), gross = num(r.gross);
+  if (!r.productId) w.push('choose a product');
+  if (!(ekor >= 1)) w.push('ekor is missing');
+  if (kg > 0 && ekor >= 1 && size > 0 && Math.abs(kg / ekor - (size + 0.05)) > 0.15) {
+    w.push(`${round2(kg / ekor)} kg per ekor does not fit size ${r.size}`);
+  }
+  if (gross > 0 && kg > 0 && !(gross > kg && gross <= kg + 2)) w.push('gross should be a little above net kg');
+  return w;
+};
 
 export default function AiCountFlow({ mode }) {
   const cfg = MODES[mode];
@@ -50,14 +60,10 @@ export default function AiCountFlow({ mode }) {
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [productId, setProductId] = useState('');
   const [photos, setPhotos] = useState([]); // { file, url }
-  const [conf, setConf] = useState(0.25);
-  const [counting, setCounting] = useState(false);
+  const [reading, setReading] = useState(false);
   const [result, setResult] = useState(null);
-  const [classKey, setClassKey] = useState(ALL);
-  const [quantity, setQuantity] = useState('');
-  const [kg, setKg] = useState('');
+  const [rows, setRows] = useState([]);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -68,20 +74,6 @@ export default function AiCountFlow({ mode }) {
     loadProducts().finally(() => setLoading(false));
   }, []);
 
-  const product = products.find((p) => p._id === productId);
-  const classes = result ? Object.keys(result.countsByClass) : [];
-  const pieces = piecesOf(result, classKey);
-
-  const onProduct = (id) => {
-    setProductId(id);
-    if (result) setQuantity(suggest(result, classKey));
-  };
-
-  const onClass = (key) => {
-    setClassKey(key);
-    setQuantity(suggest(result, key));
-  };
-
   const addPhotos = (e) => {
     const picked = Array.from(e.target.files || []);
     e.target.value = ''; // allow re-picking the same file
@@ -90,6 +82,7 @@ export default function AiCountFlow({ mode }) {
       [...prev, ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, MAX_PHOTOS)
     );
     setResult(null);
+    setRows([]);
     setSuccess('');
   };
 
@@ -97,60 +90,111 @@ export default function AiCountFlow({ mode }) {
     URL.revokeObjectURL(photos[i].url);
     setPhotos(photos.filter((_, idx) => idx !== i));
     setResult(null);
+    setRows([]);
   };
 
-  const runCount = async () => {
+  const runRead = async () => {
     setError('');
     setSuccess('');
-    setCounting(true);
+    setReading(true);
     try {
       const form = new FormData();
       photos.forEach((p) => form.append('images', p.file));
-      form.append('conf', conf);
-      const { data } = await api.post('/stock-ai/count', form);
+      const { data } = await api.post('/stock-ai/read', form);
       setResult(data);
-      setClassKey(ALL);
-      setQuantity(suggest(data, ALL));
+      setRows(
+        data.photos.flatMap((ph) =>
+          ph.sacks.map((s) =>
+            makeRow({
+              photo: ph.filename,
+              crop: s.crop,
+              size: s.size ? String(s.size) : '',
+              kg: s.kg ?? '',
+              ekor: s.ekor ?? '',
+              aiEkor: s.ekor ?? null,
+              aiFlags: s.flags || [],
+              productId: matchProduct(s.size ? String(s.size) : '', products),
+            })
+          )
+        )
+      );
     } catch (err) {
-      setError(err.response?.data?.message || 'Counting failed');
+      setError(err.response?.data?.message || 'Reading the labels failed');
     } finally {
-      setCounting(false);
+      setReading(false);
     }
   };
 
-  const qty = Number(quantity);
-  const recorded = product?.quantity ?? 0;
-  const variance = round2(qty - recorded);
-  const canConfirm = product && result && quantity !== '' && Number.isInteger(qty) && qty >= 0 && (mode !== 'stock_in' || qty > 0);
-  const previewPrice =
-    product?.cogsPerKg > 0 && Number(kg) > 0 && qty > 0 ? Math.round((product.cogsPerKg * Number(kg)) / qty) : null;
+  const setRow = (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const changeSize = (id, size) => setRow(id, { size, productId: matchProduct(size, products) });
+  const removeRow = (id) => setRows((rs) => rs.filter((r) => r.id !== id));
+  const addManualRow = () => setRows((rs) => [...rs, makeRow({ photo: 'typed by hand' })]);
+
+  const productById = useMemo(() => new Map(products.map((p) => [p._id, p])), [products]);
+
+  // One summary line per product that has at least one sack.
+  const summary = useMemo(() => {
+    const m = new Map();
+    rows.forEach((r) => {
+      if (!r.productId) return;
+      const g = m.get(r.productId) || { productId: r.productId, sacks: 0, ekor: 0, kg: 0, kgEkor: 0, aiEkor: 0, allKg: true };
+      const ekor = num(r.ekor), kg = num(r.kg);
+      g.sacks += 1;
+      if (ekor >= 1) {
+        g.ekor += ekor;
+        g.aiEkor += r.aiEkor ?? ekor;
+        if (kg > 0) { g.kg += kg; g.kgEkor += ekor; } else g.allKg = false;
+      }
+      m.set(r.productId, g);
+    });
+    return [...m.values()];
+  }, [rows]);
+
+  const duplicates = result ? result.photos.filter((p) => p.duplicate) : [];
+  const warnCount = rows.filter((r) => rowWarnings(r).length || r.aiFlags.length).length;
+  const invalid = rows.some((r) => !r.productId || !(num(r.ekor) >= 1) || !Number.isInteger(num(r.ekor)));
+  const canConfirm = rows.length > 0 && !invalid && !saving;
 
   const confirmSave = async () => {
-    if (mode === 'opname' && recorded > 0 && Math.abs(variance) / recorded > 0.2) {
-      const ok = confirm(
-        `This changes the recorded stock by ${Math.abs(variance)} ${product.unit} ` +
-        `(${Math.round((Math.abs(variance) / recorded) * 100)}%). Are you sure the count is right?`
-      );
-      if (!ok) return;
+    const msgs = [];
+    if (duplicates.length) msgs.push(`${duplicates.length} photo(s) were already used in an earlier stock-in.`);
+    if (warnCount) msgs.push(`${warnCount} sack(s) still have warnings.`);
+    if (mode === 'opname') {
+      summary.forEach((g) => {
+        const rec = productById.get(g.productId)?.quantity ?? 0;
+        if (rec > 0 && Math.abs(g.ekor - rec) / rec > 0.2) {
+          msgs.push(`${productById.get(g.productId)?.name}: stock changes by more than 20%.`);
+        }
+      });
     }
+    if (msgs.length && !confirm(`${msgs.join('\n')}\n\nSave anyway?`)) return;
+
     setError('');
     setSaving(true);
     try {
-      await api.post('/stock-ai/confirm', {
-        productId, mode, quantity: qty, aiCount: pieces, note, kg: kg === '' ? undefined : Number(kg),
-      });
-      setSuccess(
-        mode === 'stock_in'
-          ? `Added ${qty} ${product.unit} to ${product.name}.`
-          : `${product.name} stock set to ${qty} ${product.unit}.`
-      );
+      if (mode === 'stock_in') {
+        const { data } = await api.post('/stock-ai/stock-in', {
+          sacks: rows.map((r) => ({
+            productId: r.productId, ekor: num(r.ekor), kg: r.kg === '' ? undefined : num(r.kg), aiEkor: r.aiEkor ?? undefined,
+          })),
+          photoHashes: result?.photos.map((p) => p.hash) ?? [],
+          note,
+        });
+        setSuccess(`Added ${data.results.map((x) => `${x.added} ekor to ${x.name}`).join(', ')} (batch ${data.batchDate}).`);
+      } else {
+        for (const g of summary) {
+          await api.post('/stock-ai/confirm', {
+            productId: g.productId, mode: 'opname', quantity: g.ekor, aiCount: g.aiEkor, note,
+            kg: g.allKg && g.kg > 0 ? round2(g.kg) : undefined,
+          });
+        }
+        setSuccess(`Stock updated for ${summary.length} product${summary.length === 1 ? '' : 's'}.`);
+      }
       photos.forEach((p) => URL.revokeObjectURL(p.url));
       setPhotos([]);
       setResult(null);
-      setQuantity('');
-      setKg('');
+      setRows([]);
       setNote('');
-      setProductId('');
       await loadProducts();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not save');
@@ -160,6 +204,8 @@ export default function AiCountFlow({ mode }) {
   };
 
   if (loading) return <Spinner fullPage label="Loading products…" />;
+
+  const input = { width: 84 };
 
   return (
     <div className="ai-flow">
@@ -171,31 +217,15 @@ export default function AiCountFlow({ mode }) {
       <Alert tone="danger">{error}</Alert>
       <Alert tone="success">{success}</Alert>
 
-      <Card padded={false} className="ai-step">
-        <CardHeader title="1 · Product" subtitle="Which product are you counting?" />
-        <div className="ai-step__body">
-          <FormField label="Product" htmlFor="product">
-            <select id="product" value={productId} onChange={(e) => onProduct(e.target.value)}>
-              <option value="">— Choose product —</option>
-              {products.map((p) => (
-                <option key={p._id} value={p._id}>{p.name}</option>
-              ))}
-            </select>
-          </FormField>
-          {product && (
-            <div className="info-strip" style={{ marginBottom: 0 }}>
-              <div className="info-strip__item"><span>Recorded stock:</span><strong className="mono">{product.quantity} {product.unit}</strong></div>
-              <div className="info-strip__item">
-                <span>Price per {product.unit}:</span>
-                <strong className="mono">{product.price > 0 ? formatIDR(product.price) : 'not set'}</strong>
-              </div>
-            </div>
-          )}
-        </div>
-      </Card>
+      {products.length === 0 && (
+        <Alert tone="warning">There are no products yet. Add a product in the Stock List first.</Alert>
+      )}
 
       <Card padded={false} className="ai-step">
-        <CardHeader title="2 · Photos" subtitle="Clear, well-lit, taken from above. Add several photos for several trays." />
+        <CardHeader
+          title="1 · Photos"
+          subtitle="One clear photo per label, with the label facing the camera. Several photos are fine."
+        />
         <div className="ai-step__body">
           <div className="photo-actions" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <label className="dropzone" htmlFor="photos-camera" style={{ flex: '1 1 200px' }}>
@@ -226,131 +256,169 @@ export default function AiCountFlow({ mode }) {
           )}
 
           <div className="ai-actions">
-            <div style={{ minWidth: 240 }}>
-              <FormField label="Detection sensitivity" htmlFor="conf">
-                <select id="conf" value={conf} onChange={(e) => { setConf(Number(e.target.value)); setResult(null); }}>
-                  {CONFIDENCE.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </select>
-              </FormField>
-            </div>
-            <Button
-              icon={<MdOutlineAutoAwesome />}
-              onClick={runCount}
-              disabled={!productId || photos.length === 0 || counting}
-            >
-              {counting ? 'Counting…' : 'Count with AI'}
+            <Button icon={<MdOutlineAutoAwesome />} onClick={runRead} disabled={photos.length === 0 || reading}>
+              {reading ? 'Reading labels…' : 'Read labels with AI'}
             </Button>
           </div>
-          {counting && <Spinner label="Analysing photos…" />}
+          {reading && <Spinner label="Reading the labels. This can take a little while…" />}
         </div>
       </Card>
 
       {result && (
         <>
+          {result.demo && (
+            <Alert tone="warning">
+              Demo mode: no trained model is loaded, so these are placeholders, not real detections.
+            </Alert>
+          )}
+          {duplicates.length > 0 && (
+            <Alert tone="warning">
+              Already used in an earlier stock-in: {duplicates.map((p) => p.filename).join(', ')}. Remove the photo if it was uploaded by mistake.
+            </Alert>
+          )}
+          {result.photos.map((p) =>
+            p.sackCount !== p.labelCount ? (
+              <Alert key={p.hash} tone="warning">
+                {p.filename}: {p.sackCount} sack(s) and {p.labelCount} label(s) found. Add the missing sacks by hand below.
+              </Alert>
+            ) : null
+          )}
+
           <Card padded={false} className="ai-step">
-            <CardHeader title="3 · AI result" subtitle="Check the boxes against the photos — every piece should have one." />
+            <CardHeader
+              title="2 · Check every sack"
+              subtitle="The AI suggests the values. Compare each one with its label and correct it where needed."
+            />
             <div className="ai-step__body">
-              {result.demo && (
-                <Alert tone="warning">
-                  Demo mode — no trained model is loaded, so these counts are placeholders, not real detections.
-                </Alert>
-              )}
-
-              <div className="ai-total">
-                <div>
-                  <div className="ai-total__label">Pieces counted</div>
-                  <div className="ai-total__value mono">{pieces}</div>
-                </div>
-                <div className="cell-secondary">
-                  {result.images.length} photo{result.images.length === 1 ? '' : 's'} · model {result.model}
-                </div>
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Label</th>
+                      <th>Size</th>
+                      <th>Product</th>
+                      <th>kg</th>
+                      <th>Ekor</th>
+                      <th>Gross kg (optional)</th>
+                      <th>Check</th>
+                      <th aria-label="Remove"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.length === 0 && (
+                      <tr><td colSpan={8} className="cell-muted">No labels were read. Add the sacks by hand.</td></tr>
+                    )}
+                    {rows.map((r) => {
+                      const w = rowWarnings(r);
+                      return (
+                        <tr key={r.id}>
+                          <td>
+                            {r.crop
+                              ? <img src={r.crop} alt="Label" style={{ width: 150, borderRadius: 6 }} />
+                              : <span className="cell-muted">{r.photo}</span>}
+                          </td>
+                          <td>
+                            <select value={r.size} onChange={(e) => changeSize(r.id, e.target.value)} style={{ width: 80 }} aria-label="Size">
+                              <option value="">—</option>
+                              {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                          </td>
+                          <td>
+                            <select value={r.productId} onChange={(e) => setRow(r.id, { productId: e.target.value })} aria-label="Product" style={{ minWidth: 160 }}>
+                              <option value="">— Choose —</option>
+                              {products.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
+                            </select>
+                          </td>
+                          <td><input type="number" min="0" step="0.01" value={r.kg} onChange={(e) => setRow(r.id, { kg: e.target.value })} style={input} aria-label="kg" /></td>
+                          <td><input type="number" min="1" step="1" value={r.ekor} onChange={(e) => setRow(r.id, { ekor: e.target.value })} style={input} aria-label="Ekor" /></td>
+                          <td><input type="number" min="0" step="0.01" value={r.gross} onChange={(e) => setRow(r.id, { gross: e.target.value })} style={input} aria-label="Gross kg" /></td>
+                          <td style={{ minWidth: 200 }}>
+                            {w.length === 0 && r.aiFlags.length === 0 ? <Badge label="OK" tone="success" /> : (
+                              <div style={{ display: 'grid', gap: 4 }}>
+                                {r.aiFlags.map((f) => <span key={f} className="cell-secondary">AI: {f}</span>)}
+                                {w.map((f) => <Badge key={f} label={f} tone="warning" />)}
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <button className="icon-btn" onClick={() => removeRow(r.id)} aria-label="Remove sack" title="Remove sack">
+                              <MdClose />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-
-              {classes.length > 1 && (
-                <FormField label="Count which type?" htmlFor="class">
-                  <select id="class" value={classKey} onChange={(e) => onClass(e.target.value)}>
-                    <option value={ALL}>All types ({result.totalCount})</option>
-                    {classes.map((c) => (
-                      <option key={c} value={c}>{c} ({result.countsByClass[c]})</option>
-                    ))}
-                  </select>
-                </FormField>
-              )}
+              <Button variant="secondary" icon={<MdAdd />} onClick={addManualRow}>Add a sack by hand</Button>
 
               <div className="result-grid">
-                {result.images.map((img, i) => (
-                  <figure key={i} className="result-fig">
-                    <img src={img.annotated} alt={`Detections in ${img.filename}`} />
+                {result.photos.map((p) => (
+                  <figure key={p.hash} className="result-fig">
+                    <img src={p.annotated} alt={`Detections in ${p.filename}`} />
                     <figcaption>
-                      <span className="cell-secondary">{img.filename}</span>
-                      <strong className="mono">{img.count}</strong>
+                      <span className="cell-secondary">{p.filename}</span>
+                      <strong className="mono">{p.labelCount} label(s)</strong>
                     </figcaption>
                   </figure>
                 ))}
               </div>
             </div>
           </Card>
-
-          <Card padded={false} className="ai-step">
-            <CardHeader title="4 · Review & confirm" subtitle="The AI suggests a figure — you decide the final number." />
-            <div className="ai-step__body">
-              <FormField
-                label={`${cfg.quantityLabel} (${product?.unit ?? ''})`}
-                htmlFor="quantity"
-                hint={`The AI counted ${pieces} ekor. Edit if the real count differs.`}
-              >
-                <input
-                  id="quantity"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                />
-              </FormField>
-
-              <FormField
-                label="Total weight of these ekor (kg) — optional"
-                htmlFor="kg"
-                hint={
-                  previewPrice !== null
-                    ? `Price per ekor = (COGS ${formatIDR(product.cogsPerKg)}/kg × ${kg} kg) ÷ ${qty} ekor = ${formatIDR(previewPrice)}`
-                    : 'Used only to calculate the price per ekor. Stock is counted in ekor.'
-                }
-              >
-                <input id="kg" type="number" min="0" step="any" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="e.g. 22.5" />
-              </FormField>
-
-              {product && Number.isFinite(qty) && quantity !== '' && (
-                <div className="info-strip">
-                  <div className="info-strip__item"><span>Recorded:</span><strong className="mono">{recorded} {product.unit}</strong></div>
-                  {mode === 'stock_in' ? (
-                    <div className="info-strip__item"><span>New total:</span><strong className="mono">{round2(recorded + qty)} {product.unit}</strong></div>
-                  ) : (
-                    <>
-                      <div className="info-strip__item"><span>Counted:</span><strong className="mono">{qty} {product.unit}</strong></div>
-                      <div className="info-strip__item">
-                        <span>Difference:</span>
-                        <Badge
-                          tone={variance === 0 ? 'success' : variance > 0 ? 'info' : 'warning'}
-                          label={variance === 0 ? 'Matches' : `${variance > 0 ? 'Over' : 'Short'} by ${Math.abs(variance)} ${product.unit}`}
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-
-              <FormField label="Note (optional)" htmlFor="note">
-                <input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Delivery from supplier, tray 3 half full" />
-              </FormField>
-
-              <Button fullWidth onClick={confirmSave} disabled={!canConfirm || saving}>
-                {saving ? 'Saving…' : cfg.confirmLabel}
-              </Button>
-            </div>
-          </Card>
         </>
+      )}
+
+      {(result || rows.length > 0) && (
+        <Card padded={false} className="ai-step">
+          <CardHeader title="3 · Confirm" subtitle={mode === 'stock_in' ? 'The batch is today’s date.' : 'Only products that appear in your photos are updated.'} />
+          <div className="ai-step__body">
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Sacks</th>
+                    <th>Recorded (ekor)</th>
+                    {mode === 'stock_in' ? <><th>Adding (ekor)</th><th>New total</th></> : <><th>Counted (ekor)</th><th>Difference</th></>}
+                    <th>kg</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.length === 0 && <tr><td colSpan={6} className="cell-muted">Choose a product for each sack.</td></tr>}
+                  {summary.map((g) => {
+                    const p = productById.get(g.productId);
+                    const rec = p?.quantity ?? 0;
+                    const diff = g.ekor - rec;
+                    return (
+                      <tr key={g.productId}>
+                        <td className="cell-primary">{p?.name}</td>
+                        <td className="mono">{g.sacks}</td>
+                        <td className="mono">{rec}</td>
+                        <td className="mono"><strong>{g.ekor}</strong></td>
+                        <td className="mono">
+                          {mode === 'stock_in'
+                            ? rec + g.ekor
+                            : <Badge tone={diff === 0 ? 'success' : diff > 0 ? 'info' : 'warning'} label={diff === 0 ? 'Matches' : `${diff > 0 ? 'Over' : 'Short'} by ${Math.abs(diff)}`} />}
+                        </td>
+                        <td className="mono">{g.kg > 0 ? `${round2(g.kg)} kg` : '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <FormField label="Note (optional)" htmlFor="note">
+              <input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Delivery from supplier" />
+            </FormField>
+
+            {warnCount > 0 && <Alert tone="warning">{warnCount} sack(s) have warnings. Check them before saving.</Alert>}
+            <Button fullWidth onClick={confirmSave} disabled={!canConfirm}>
+              {saving ? 'Saving…' : cfg.confirmLabel}
+            </Button>
+          </div>
+        </Card>
       )}
     </div>
   );

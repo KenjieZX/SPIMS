@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
 import Product from '../models/Product.js';
 import StockLog from '../models/StockLog.js';
-import { countImages } from '../services/aiService.js';
+import crypto from 'node:crypto';
+import StockPhoto from '../models/StockPhoto.js';
+import { countImages, readSacks } from '../services/aiService.js';
+import { planStockIn } from '../services/stockInService.js';
 
 // Batch = the day the stock-in is confirmed (not read from the handwritten label).
 const stockInDate = () =>
@@ -20,6 +23,71 @@ export const countStock = async (req, res) => {
     }
 
     res.json(await countImages(req.files, conf));
+  } catch (err) {
+    fail(res, err);
+  }
+};
+
+// Step 1 (per-sack) — photos in, one row per sack label out. Nothing is saved.
+// Each photo gets a SHA-256 `hash`, and `duplicate: true` if it was used in an earlier stock-in.
+export const readStock = async (req, res) => {
+  try {
+    if (!req.files?.length) return res.status(400).json({ message: 'Upload at least one photo' });
+    const conf = req.body.conf !== undefined && req.body.conf !== '' ? Number(req.body.conf) : undefined;
+    if (conf !== undefined && !(conf >= 0.01 && conf <= 0.99)) {
+      return res.status(400).json({ message: 'Confidence must be between 0.01 and 0.99' });
+    }
+
+    const hashes = req.files.map((f) => crypto.createHash('sha256').update(f.buffer).digest('hex'));
+    const seen = new Set((await StockPhoto.find({ hash: { $in: hashes } }).select('hash')).map((d) => d.hash));
+    const result = await readSacks(req.files, conf);
+    result.photos = result.photos.map((p, i) => ({ ...p, hash: hashes[i], duplicate: seen.has(hashes[i]) }));
+    res.json(result);
+  } catch (err) {
+    fail(res, err);
+  }
+};
+
+// Step 2 (per-sack) — Staff confirmed the rows. Adds the ekor to each product and logs it.
+//   body: { sacks: [{ productId, ekor, kg?, aiEkor? }], photoHashes: [], note }
+// Batch = today's date (stock-in date), not read from the label.
+export const confirmStockIn = async (req, res) => {
+  try {
+    const { sacks, photoHashes, note } = req.body;
+    const ids = [...new Set((Array.isArray(sacks) ? sacks : []).map((s) => String(s?.productId)))]
+      .filter((id) => mongoose.isValidObjectId(id));
+    const products = await Product.find({ _id: { $in: ids } });
+    const plan = planStockIn(sacks, new Set(products.map((p) => String(p._id))));
+
+    const batchDate = stockInDate();
+    const extra = String(note || '').trim().slice(0, 200);
+    const results = [];
+    for (const g of plan) {
+      const product = products.find((p) => String(p._id) === g.productId);
+      const previousQuantity = product.quantity;
+      product.quantity = previousQuantity + g.ekor;
+      if (g.kgEkor > 0) product.weightPerPiece = g.kg / g.kgEkor;
+      await product.save();
+      await StockLog.create({
+        product: product._id,
+        previousQuantity,
+        newQuantity: product.quantity,
+        reason: `AI stock-in: ${g.sacks} sack${g.sacks === 1 ? '' : 's'}, ${g.ekor} ekor${extra ? ` — ${extra}` : ''}`,
+        source: 'ai_stock_in',
+        aiCount: g.aiEkor,
+        kg: g.kg > 0 ? g.kg : undefined,
+        batchDate,
+        changedBy: req.user._id,
+      });
+      results.push({ productId: g.productId, name: product.name, added: g.ekor, newQuantity: product.quantity });
+    }
+
+    const hashes = [...new Set((Array.isArray(photoHashes) ? photoHashes : []).filter((h) => /^[a-f0-9]{64}$/.test(h)))];
+    if (hashes.length) {
+      await StockPhoto.insertMany(hashes.map((hash) => ({ hash, uploadedBy: req.user._id })), { ordered: false })
+        .catch(() => {}); // a hash that already exists is fine
+    }
+    res.json({ message: 'AI stock-in recorded', batchDate, results });
   } catch (err) {
     fail(res, err);
   }
